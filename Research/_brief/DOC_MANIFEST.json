@@ -1,5 +1,5 @@
 {
-  "total_docs": 87,
+  "total_docs": 88,
   "group_count": 21,
   "groups": {
     "00_overview": {
@@ -18,7 +18,7 @@
       "type": "technique",
       "inbox_index": null,
       "inbox_file": null,
-      "doc_count": 5
+      "doc_count": 6
     },
     "03_activation_representation_engineering": {
       "type": "technique",
@@ -248,6 +248,14 @@
       "path": "02_parameter_efficient_overlays/model-knowledge-editing.md",
       "type": "technique",
       "desc": "ROME, MEMIT, knowledge-neuron, MEND/SERAC; surgical weight edits (boundary case) + risks",
+      "inbox_index": null
+    },
+    {
+      "group": "02_parameter_efficient_overlays",
+      "file": "workflow-distillation-into-weights.md",
+      "path": "02_parameter_efficient_overlays/workflow-distillation-into-weights.md",
+      "type": "technique",
+      "desc": "the train-time-compile counterpart to inference-time scaffolds: full-fine-tune an agentic workflow INTO a small model (Dennis et al. 2026; 128-462x cheaper, ~87-98% of frontier quality). Flagged boundary case - procedural knowledge is not low-rank, so LoRA fails and full FT is required.",
       "inbox_index": null
     },
     {

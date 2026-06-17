@@ -209,6 +209,10 @@ multi-pass design you can't validate until the end.
   [cognitive-architectures.md](../13_cognitive_science_framings/cognitive-architectures.md) (ACT-R
   production compilation), [model-routing.md](../11_routing_cascades_ensembles/model-routing.md) and
   [cascades-and-frugality.md](../11_routing_cascades_ensembles/cascades-and-frugality.md).
+- The JIT/PGO "compile the hot path" idea taken into the **weights** (AOT binary, not external cache):
+  [workflow-distillation-into-weights.md](../02_parameter_efficient_overlays/workflow-distillation-into-weights.md)
+  — compiling a hot agentic workflow into a small model by full fine-tuning (boundary case: it retrains;
+  inference scaffold = interpreter, compiled model = AOT-compiled binary).
 - Self-correction boundary: [self-improvement-loops.md](../01_inference_time_reasoning/self-improvement-loops.md)
   (why an LLM cannot be its own optimizer — the Huang caveat).
 - §16 metaphor: [physics-and-games.md](../16_metaphors_and_analogies/physics-and-games.md) (Feynman

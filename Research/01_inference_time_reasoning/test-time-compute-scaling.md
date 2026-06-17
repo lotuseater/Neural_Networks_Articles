@@ -140,6 +140,8 @@ answer. That is what turns "just loop more" into "spend compute where it pays."
   - Compute/token budgeting as scheduling → [operating-systems.md](../14_systems_software_lessons/operating-systems.md).
   - The o1/R1 *training* boundary connects to the PEFT/boundary discussion in
     [when-overlays-vs-pure-inference.md](../02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md).
+  - The *train-time-compile* counterpart — amortizing a proven inference-time scaffold into a small
+    model's weights once a workload is stable/high-volume → [workflow-distillation-into-weights.md](../02_parameter_efficient_overlays/workflow-distillation-into-weights.md) (boundary case: it trains).
 - **§16 metaphor:** Bergson's *durée* (deliberation has a felt, real cost) and Camus/Sisyphus
   (bounded rationality — know when to stop and abstain) →
   [time-and-mind.md](../16_metaphors_and_analogies/time-and-mind.md).

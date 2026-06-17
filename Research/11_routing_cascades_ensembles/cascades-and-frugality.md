@@ -52,6 +52,7 @@ A cascade adds **two external layers around the frozen model, both in band L7 (r
 - [operating-systems](../14_systems_software_lessons/operating-systems.md) — the **§16 metaphor**: cheap tier = L1 cache (frequent hits on easy queries), big tier = main memory (slow, only on misses), scorer = cache-hit predictor; thresholds = a frequency-governor dial.
 - **§15 prior-art:** Cognos `evidence_fusion → FusionVerdict {deliver|replan|abstain}` is a working escalation/abstain gate; see [cognos](../15_prior_art_local_repos/cognos.md).
 - **§18 measure:** [cost-quality-and-latency-eval](../18_evaluation_and_measurement/cost-quality-and-latency-eval.md).
+- **§02 boundary case (train-time frugality):** [workflow-distillation-into-weights](../02_parameter_efficient_overlays/workflow-distillation-into-weights.md) — a cascade saves cost by escalating rarely *per request*; distilling a proven workflow into a small model's weights saves cost by amortizing the whole procedure *once* (128–462× cheaper). The two halves of frugality: reactive routing vs. amortized compilation.
 - [test time compute scaling](../01_inference_time_reasoning/test-time-compute-scaling.md)
 - [self improvement loops](../01_inference_time_reasoning/self-improvement-loops.md)
 - [self consistency and ensembles](../01_inference_time_reasoning/self-consistency-and-ensembles.md)

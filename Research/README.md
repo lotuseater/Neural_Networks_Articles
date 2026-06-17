@@ -12,6 +12,25 @@ technique index**. New readers start at `00_overview/`; the [executive summary](
 [thesis](00_overview/the-thesis.md), [taxonomy map](00_overview/taxonomy-map.md), and
 [cost-quality cheat-sheet](00_overview/cost-quality-cheatsheet.md) are the four-doc on-ramp.*
 
+## Final deliverables (the distilled synthesis — start here for the short version)
+
+Three user-facing artifacts in [`../deliverables/`](../deliverables/) synthesize this 88-doc corpus
+for different audiences. Read these for the distilled version, or dive into the groups below for depth:
+
+- **[Research document](../deliverables/research-document.md)** — a ~3,900-word top-to-bottom narrative
+  of the whole thesis: why-not-retrain, the eight technique families A–H with load-bearing numbers and
+  caveats, the L0–L7 architecture + external control loop, the cheap-wins ROI roadmap, and the six open
+  problems *(3 Mermaid diagrams: taxonomy, stack, control loop)*.
+- **[Presentation](../deliverables/presentation.md)** — a 24-slide Marp deck of the same arc for a
+  talk/readout *(2 Mermaid + 2 ASCII diagrams)*.
+- **[Development plan](../deliverables/development-plan.md)** — a **design-only**, ROI-ordered 7-phase
+  build plan: the L0–L7 stack as concrete named modules, a proposed repo layout, per-phase exit
+  criteria and §18 metrics, prior-art symbols to port from Cognos / Wizard_Erasmus, and the
+  boundary-case compile-to-weights amortization path *(5 Mermaid diagrams: component architecture,
+  control-loop sequence, data-flow, have-vs-build map, roadmap gantt)*.
+
+*(Design and prose only — no runnable system, per the corpus constraints below.)*
+
 ## How to read this
 
 1. **Start at** `00_overview/` — executive summary, the thesis, the taxonomy map, and the
@@ -46,7 +65,7 @@ explicit external controller, never an in-prompt self-judge.
 |-------|-------|
 | `00_overview` | Executive summary, thesis, taxonomy, ROI cheat-sheet, glossary |
 | `01_inference_time_reasoning` | CoT / ToT / search, test-time compute, self-improvement (+ Huang caveat), self-consistency, decomposition |
-| `02_parameter_efficient_overlays` | LoRA/QLoRA, adapters, prefix/LLaMA-Adapter, knowledge editing — the "boundary cases" that touch weights |
+| `02_parameter_efficient_overlays` | LoRA/QLoRA, adapters, prefix/LLaMA-Adapter, knowledge editing, workflow-distillation-into-weights — the "boundary cases" that touch weights |
 | `03_activation_representation_engineering` | Steering / task / function vectors, SAE features — the residual stream as a control panel |
 | `04_retrieval_augmentation` | RAG foundations + advanced; RAG-as-virtual-memory; semantic caching |
 | `05_memory_and_continual` | Long-term memory, memory-as-graph, consolidation/decay, continual-without-retrain, case-based |
@@ -109,6 +128,15 @@ order); this is the *reading/dependency* order.
 
 - `02/peft-overview.md` **→ `02/when-overlays-vs-pure-inference.md`** — and `02` is reached *only* from
   the [thesis](00_overview/the-thesis.md)'s boundary rule (retraining-adjacent, flagged).
+- `02/workflow-distillation-into-weights.md` (the **most extreme** §02 boundary case — *full*
+  fine-tuning, not a low-rank overlay) is the **train-time dual** of three inference-time docs: it
+  amortizes `01/test-time-compute-scaling.md`'s "trained-in long thinking" boundary, is the
+  weight-based alternative to `05/continual-learning-without-retrain.md` (compile the procedure vs
+  cache it), and is the train-time counterpart of `11/cascades-and-frugality.md`'s per-request
+  frugality. It instantiates the `14/compilers.md` interpreter-vs-AOT-binary frame and the
+  `13/cognitive-architectures.md` proceduralization analogue, and is the explicit escape-valve for
+  `17/open-problems.md` #4 (compile a stable, hot scaffold *out* of the request path) — the
+  last-resort escalation past `17/cheap-wins-first.md`'s weight-free steps 7–8.
 - `02/when-overlays-vs-pure-inference.md` **↔ `04` ↔ `03/steering-vectors.md`** — the
   *knowledge→retrieve / behaviour-occasional→steer / behaviour-stable→overlay* decision triangle.
 - `01/self-improvement-loops.md` (the model's own refinement + Huang) **vs** `07/*` (external

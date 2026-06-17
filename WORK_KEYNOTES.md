@@ -1,7 +1,7 @@
 # Work Keynotes — Making a Frozen Local LLM Smarter, *Fast*, Without Retraining
 
 > **Coordinator's running log** of key findings, ideas, and proposals. Updated at each milestone.
-> The full corpus lives in [`research/`](research/) (87 docs); its map is
+> The full corpus lives in [`research/`](research/) (88 docs); its map is
 > [`research/README.md`](research/README.md); the build/resume state is
 > [`research/_brief/WAVE_STATE.md`](research/_brief/WAVE_STATE.md); the approved plan is
 > `~/.claude/plans/please-study-the-articles-temporal-treehouse.md`.
@@ -14,8 +14,8 @@
 
 | Metric | Value |
 |---|---|
-| Docs (manifest = on disk) | **87 / 87** — 0 missing, 0 empty, 0 thin (<250w) |
-| Total words | **158,495** (avg 1,821/doc) |
+| Docs (manifest = on disk) | **88 / 88** — 0 missing, 0 empty, 0 thin (<250w) |
+| Total words | **162,133** (avg 1,842/doc) |
 | Citations / cross-links | every doc has a Sources marker **and** a Connections block |
 | Cross-link backlinks added | 385 (377 cross-group) → links are bidirectional |
 | Free/legal books mined | 22 `.txt` (OS 8 · kernel 6 · compilers 8) |
@@ -25,6 +25,17 @@
 content docs (21 disjoint Opus/max workers) · W3 authored §17 synthesis (4) + §00 overview (5) +
 `_sources` (2) + finalized README + reconciled 385 backlinks (4 disjoint Opus/max workers). **0
 workers failed across all waves.**
+
+### Final deliverables — the 3 user-facing syntheses (in [`deliverables/`](deliverables/))
+
+Authored by a 3-worker Opus/`max` fan-out synthesizing the committed 88-doc corpus (design/prose
+only — no runnable system):
+
+| Deliverable | What it is | Diagrams |
+|---|---|---|
+| [`research-document.md`](deliverables/research-document.md) | ~3,900-word top-to-bottom narrative: why-not-retrain → families A–H (numbers + caveats) → L0–L7 stack + control loop → cheap-wins roadmap → 6 open problems | 3 Mermaid (taxonomy, stack, control loop) |
+| [`presentation.md`](deliverables/presentation.md) | 24-slide Marp deck of the same arc for a talk/readout | 2 Mermaid + 2 ASCII |
+| [`development-plan.md`](deliverables/development-plan.md) | design-only 7-phase ROI-ordered build plan: L0–L7 as named modules, proposed repo layout, per-phase exit criteria + §18 metrics, prior-art symbols to port (Cognos/Wizard), boundary-case amortization path | 5 Mermaid (component, control-loop sequence, data-flow, have-vs-build, roadmap gantt) |
 
 ---
 
@@ -83,6 +94,23 @@ vector-add per token — and yields a control panel for honesty/persona/style (I
 32.5%→65.1%). **⚠ But it is a linear approximation: 29–43% of samples can move the *wrong* way
 ("anti-steerability"), it generalizes poorly OOD, and high strength trades off capability** → needs
 conditional gating, a read-monitor, strength calibration, and fallback.
+
+**H — Boundary case: compile a proven scaffold INTO the weights (the train-time *inverse* of the
+thesis).** *"Compiling Agentic Workflows into LLM Weights"* (Dennis et al., arXiv:2605.22502, 2026)
+does the **opposite** of this corpus: it full-fine-tunes an expensive inference-time agentic scaffold
+(the very CoT / verify / route / tool layers we build) *into* a small model's weights, so the
+orchestrator **vanishes at runtime** (a "subterranean agent"). Empirically potent: a 3B compiled model
+beats the **same** 3B base+orchestrator on 4/5 quality metrics (p<0.001 → the win is *architecture, not
+capacity*); an 8B reaches **87–98% of frontier in-context quality**, matching a ~70× larger orchestrator
+(Sonnet 4.5), at **128–462× lower cost** (~65× per-token self-hosting × 2–7× fewer tokens) with *lower*
+failure rates (5.5% vs 24% on travel) and lower latency. It sits in §02 as a **flagged boundary case**
+because it **trains** — and further over the line than LoRA, since *procedural knowledge is provably not
+low-rank* (LoRA ranks 16–128 fail), forcing full-parameter FT. The framing is **temporal**: the
+inference-time scaffold is the *interpreter* (flexible, reversible, fresh, costly per run); the compiled
+model is the *AOT binary* (cheap, rigid, opaque, stale). → Cross the line only for a **stable,
+high-volume, latency/cost-bound** workload — the explicit escape-valve for open-problem #4 — and never
+while the workflow is still changing or you need editability / auditability. Full doc:
+[`02/workflow-distillation-into-weights.md`](research/02_parameter_efficient_overlays/workflow-distillation-into-weights.md).
 
 ---
 
