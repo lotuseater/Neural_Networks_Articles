@@ -1,0 +1,1348 @@
+SOURCE_URL: https://lwn.net/images/pdf/LDD3/ch03.pdf
+LICENSE: free/legal edition (see research/_sources/book-acquisition.md)
+
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+42
+Chapter 3
+CHAPTER 3
+Char Drivers
+The goal of this chapter is to write a complete char device driver. We develop a char-
+acter driver because this class is suitable for most simple hardware devices. Char
+drivers are also easier to understand than block drivers or network drivers (which we
+get to in later chapters). Our ultimate aim is to write amodularizedchar driver, but
+we won’t talk about modularization issues in this chapter.
+Throughout the chapter, we present code fragments extracted from a real device
+driver:scull(Simple Character Utility for Loading Localities).scullis a char driver
+that acts on a memory area as though it were a device. In this chapter, because of
+that peculiarity ofscull, we use the word deviceinterchangeably with “the memory
+area used byscull.”
+The advantage of scullis that it isn’t hardware dependent.sculljust acts on some
+memory, allocated from the kernel. Anyone can compile and runscull, and scullis
+portable across the computer architectures on which Linux runs. On the other hand,
+the device doesn’t do anything “useful” other than demonstrate the interface
+between the kernel and char drivers and allow the user to run some tests.
+The Design of scull
+The first step of driver writing is defining the capabilities (the mechanism) the driver
+will offer to user programs. Since our “device” is part of the computer’s memory,
+we’re free to do what we want with it. It can be a sequential or random-access
+device, one device or many, and so on.
+To make sculluseful as a template for writing real drivers for real devices, we’ll show
+you how to implement several device abstractions on top of the computer memory,
+each with a different personality.
+The scullsource implements the following devices. Each kind of device implemented
+by the module is referred to as atype.
+,ch03.22228  Page 42  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+Major and Minor Numbers | 43
+scull0 to scull3
+Four devices, each consisting of a memory area that is both global and persis-
+tent. Global means that if the device is opened multiple times, the data con-
+tained within the device is shared by all the file descriptors that opened it.
+Persistent means that if the device is closed and reopened, data isn’t lost. This
+device can be fun to work with, because it can be accessed and tested using con-
+ventional commands, such ascp,cat, and shell I/O redirection.
+scullpipe0 to scullpipe3
+Four FIFO (first-in-first-out) devices, which act like pipes. One process reads
+what another process writes. If multiple processes read the same device, they
+contend for data. The internals ofscullpipewill show how blocking and non-
+blockingreadand writecan be implemented without having to resort to inter-
+rupts. Although real drivers synchronize with their devices using hardware
+interrupts, the topic of blocking and nonblocking operations is an important one
+and is separate from interrupt handling (covered in Chapter 10).
+scullsingle
+scullpriv
+sculluid
+scullwuid
+These devices are similar toscull0but with some limitations on when anopenis
+permitted. The first (scullsingle) allows only one process at a time to use the
+driver, whereasscullprivis private to each virtual console (or X terminal ses-
+sion), because processes on each console/terminal get different memory areas.
+sculluidand scullwuidcan be opened multiple times, but only by one user at a
+time; the former returns an error of “Device Busy” if another user is locking the
+device, whereas the latter implements blockingopen. These variations ofscull
+would appear to be confusing policy and mechanism, but they are worth look-
+ing at, because some real-life devices require this sort of management.
+Each of thesculldevices demonstrates different features of a driver and presents dif-
+ferent difficulties. This chapter covers the internals ofscull0to scull3; the more
+advanced devices are covered in Chapter 6.scullpipeis described in the section “A
+Blocking I/O Example,” and the others are described in “Access Control on a Device
+File.”
+Major and Minor Numbers
+Char devices are accessed through names in the filesystem. Those names are called
+special files or device files or simply nodes of the filesystem tree; they are convention-
+ally located in the/devdirectory. Special files for char drivers are identified by a “c”
+in the first column of the output ofls –l. Block devices appear in/devas well, but
+they are identified by a “b.” The focus of this chapter is on char devices, but much of
+the following information applies to block devices as well.
+,ch03.22228  Page 43  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+44 | Chapter 3: Char Drivers
+If you issue thels –lcommand, you’ll see two numbers (separated by a comma) in
+the device file entries before the date of the last modification, where the file length
+normally appears. These numbers are the major and minor device number for the
+particular device. The following listing shows a few devices as they appear on a typi-
+cal system. Their major numbers are 1, 4, 7, and 10, while the minors are 1, 3, 5, 64,
+65, and 129.
+ crw-rw-rw-    1 root     root       1,   3 Apr 11  2002 null
+ crw-------    1 root     root      10,   1 Apr 11  2002 psaux
+ crw-------    1 root     root       4,   1 Oct 28 03:04 tty1
+ crw-rw-rw-    1 root     tty        4,  64 Apr 11  2002 ttys0
+ crw-rw----    1 root     uucp       4,  65 Apr 11  2002 ttyS1
+ crw--w----    1 vcsa     tty        7,   1 Apr 11  2002 vcs1
+ crw--w----    1 vcsa     tty        7, 129 Apr 11  2002 vcsa1
+ crw-rw-rw-    1 root     root       1,   5 Apr 11  2002 zero
+Traditionally, the major number identifies the driver associated with the device. For
+example, /dev/nulland /dev/zeroare both managed by driver 1, whereas virtual con-
+soles and serial terminals are managed by driver 4; similarly, bothvcs1and vcsa1
+devices are managed by driver 7. Modern Linux kernels allow multiple drivers to
+share major numbers, but most devices that you will see are still organized on the
+one-major-one-driver principle.
+The minor number is used by the kernel to determine exactly which device is being
+referred to. Depending on how your driver is written (as we will see below), you can
+either get a direct pointer to your device from the kernel, or you can use the minor
+number yourself as an index into a local array of devices. Either way, the kernel itself
+knows almost nothing about minor numbers beyond the fact that they refer to
+devices implemented by your driver.
+The Internal Representation of Device Numbers
+Within the kernel, thedev_ttype (defined in<linux/types.h>) is used to hold device
+numbers—both the major and minor parts. As of Version 2.6.0 of the kernel,dev_tis
+a 32-bit quantity with 12 bits set aside for the major number and 20 for the minor
+number. Your code should, of course, never make any assumptions about the inter-
+nal organization of device numbers; it should, instead, make use of a set of macros
+found in<linux/kdev_t.h>. To obtain the major or minor parts of a
+dev_t, use:
+MAJOR(dev_t dev);
+MINOR(dev_t dev);
+If, instead, you have the major and minor numbers and need to turn them into adev_t,
+use:
+MKDEV(int major, int minor);
+Note that the 2.6 kernel can accommodate a vast number of devices, while previous
+kernel versions were limited to 255 major and 255 minor numbers. One assumes
+,ch03.22228  Page 44  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+Major and Minor Numbers | 45
+that the wider range will be sufficient for quite some time, but the computing field is
+littered with erroneous assumptions of that nature. So you should expect that the
+format of
+dev_tcould change again in the future; if you write your drivers carefully,
+however, these changes will not be a problem.
+Allocating and Freeing Device Numbers
+One of the first things your driver will need to do when setting up a char device is to
+obtain one or more device numbers to work with. The necessary function for this
+task isregister_chrdev_region, which is declared in<linux/fs.h>:
+int register_chrdev_region(dev_t first, unsigned int count,
+                           char *name);
+Here, firstis the beginning device number of the range you would like to allocate.
+The minor number portion of firstis often0, but there is no requirement to that
+effect.countis the total number of contiguous device numbers you are requesting.
+Note that, ifcountis large, the range you request could spill over to the next major
+number; but everything will still work properly as long as the number range you
+request is available. Finally,
+nameis the name of the device that should be associated
+with this number range; it will appear in/proc/devices and sysfs.
+As with most kernel functions, the return value fromregister_chrdev_regionwill be0
+if the allocation was successfully performed. In case of error, a negative error code
+will be returned, and you will not have access to the requested region.
+register_chrdev_regionworks well if you know ahead of time exactly which device
+numbers you want. Often, however, you will not know which major numbers your
+device will use; there is a constant effort within the Linux kernel development com-
+munity to move over to the use of dynamicly-allocated device numbers. The kernel
+will happily allocate a major number for you on the fly, but you must request this
+allocation by using a different function:
+int alloc_chrdev_region(dev_t *dev, unsigned int firstminor,
+                        unsigned int count, char *name);
+With this function,devis an output-only parameter that will, on successful comple-
+tion, hold the first number in your allocated range. firstminorshould be the
+requested first minor number to use; it is usually0. The countand nameparameters
+work like those given torequest_chrdev_region.
+Regardless of how you allocate your device numbers, you should free them when
+they are no longer in use. Device numbers are freed with:
+void unregister_chrdev_region(dev_t first, unsigned int count);
+The usual place to callunregister_chrdev_regionwould be in your module’s cleanup
+function.
+,ch03.22228  Page 45  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+46 | Chapter 3: Char Drivers
+The above functions allocate device numbers for your driver’s use, but they do not
+tell the kernel anything about what you will actually do with those numbers. Before a
+user-space program can access one of those device numbers, your driver needs to
+connect them to its internal functions that implement the device’s operations. We
+will describe how this connection is accomplished shortly, but there are a couple of
+necessary digressions to take care of first.
+Dynamic Allocation of Major Numbers
+Some major device numbers are statically assigned to the most common devices. A
+list of those devices can be found inDocumentation/devices.txtwithin the kernel
+source tree. The chances of a static number having already been assigned for the use
+of your new driver are small, however, and new numbers are not being assigned. So,
+as a driver writer, you have a choice: you can simply pick a number that appears to
+be unused, or you can allocate major numbers in a dynamic manner. Picking a num-
+ber may work as long as the only user of your driver is you; once your driver is more
+widely deployed, a randomly picked major number will lead to conflicts and trouble.
+Thus, for new drivers, we strongly suggest that you use dynamic allocation to obtain
+your major device number, rather than choosing a number randomly from the ones
+that are currently free. In other words, your drivers should almost certainly be using
+alloc_chrdev_region rather thanregister_chrdev_region.
+The disadvantage of dynamic assignment is that you can’t create the device nodes in
+advance, because the major number assigned to your module will vary. For normal
+use of the driver, this is hardly a problem, because once the number has been
+assigned, you can read it from/proc/devices.
+*
+To load a driver using a dynamic major number, therefore, the invocation ofinsmod
+can be replaced by a simple script that, after callinginsmod, reads/proc/devicesin
+order to create the special file(s).
+A typical/proc/devices file looks like the following:
+Character devices:
+ 1 mem
+ 2 pty
+ 3 ttyp
+ 4 ttyS
+ 6 lp
+ 7 vcs
+ 10 misc
+ 13 input
+ 14 sound
+* Even better device information can usually be obtained from sysfs, generally mounted on/syson 2.6-based
+systems. Gettingscullto export information via sysfs is beyond the scope of this chapter, however; we’ll
+return to this topic in Chapter 14.
+,ch03.22228  Page 46  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+Major and Minor Numbers | 47
+ 21 sg
+180 usb
+Block devices:
+ 2 fd
+ 8 sd
+ 11 sr
+ 65 sd
+ 66 sd
+The script to load a module that has been assigned a dynamic number can, there-
+fore, be written using a tool such asawkto retrieve information from/proc/devicesin
+order to create the files in/dev.
+The following script,scull_load, is part of thesculldistribution. The user of a driver
+that is distributed in the form of a module can invoke such a script from the sys-
+tem’src.local file or call it manually whenever the module is needed.
+#!/bin/sh
+module="scull"
+device="scull"
+mode="664"
+# invoke insmod with all arguments we got
+# and use a pathname, as newer modutils don't look in . by default
+/sbin/insmod ./$module.ko $* || exit 1
+# remove stale nodes
+rm -f /dev/${device}[0-3]
+major=$(awk "\\$2==\"$module\" {print \\$1}" /proc/devices)
+mknod /dev/${device}0 c $major 0
+mknod /dev/${device}1 c $major 1
+mknod /dev/${device}2 c $major 2
+mknod /dev/${device}3 c $major 3
+# give appropriate group/permissions, and change the group.
+# Not all distributions have staff, some have "wheel" instead.
+group="staff"
+grep -q '^staff:' /etc/group || group="wheel"
+chgrp $group /dev/${device}[0-3]
+chmod $mode  /dev/${device}[0-3]
+The script can be adapted for another driver by redefining the variables and adjust-
+ing themknodlines. The script just shown creates four devices because four is the
+default in thescull sources.
+The last few lines of the script may seem obscure: why change the group and mode
+of a device? The reason is that the script must be run by the superuser, so newly cre-
+ated special files are owned by root. The permission bits default so that only root has
+write access, while anyone can get read access. Normally, a device node requires a
+,ch03.22228  Page 47  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+48 | Chapter 3: Char Drivers
+different access policy, so in some way or another access rights must be changed.
+The default in our script is to give access to a group of users, but your needs may
+vary. In the section “Access Control on a Device File” in Chapter 6, the code forscul-
+luiddemonstrates how the driver can enforce its own kind of authorization for device
+access.
+Ascull_unloadscript is also available to clean up the/devdirectory and remove the
+module.
+As an alternative to using a pair of scripts for loading and unloading, you could write
+an init script, ready to be placed in the directory your distribution uses for these
+scripts.
+* As part of thescullsource, we offer a fairly complete and configurable exam-
+ple of an init script, calledscull.init; it accepts the conventional arguments—start,
+stop, and restart—and performs the role of bothscull_load and scull_unload.
+If repeatedly creating and destroying/devnodes sounds like overkill, there is a useful
+workaround. If you are loading and unloading only a single driver, you can just use
+rmmodand insmodafter the first time you create the special files with your script:
+dynamic numbers are not randomized,
+† and you can count on the same number
+being chosen each time if you don’t load any other (dynamic) modules. Avoiding
+lengthy scripts is useful during development. But this trick, clearly, doesn’t scale to
+more than one driver at a time.
+The best way to assign major numbers, in our opinion, is by defaulting to dynamic
+allocation while leaving yourself the option of specifying the major number at load
+time, or even at compile time. Thescullimplementation works in this way; it uses a
+global variable,
+scull_major, to hold the chosen number (there is also ascull_minor
+for the minor number). The variable is initialized toSCULL_MAJOR, defined inscull.h.
+The default value ofSCULL_MAJORin the distributed source is0, which means “use
+dynamic assignment.” The user can accept the default or choose a particular major
+number, either by modifying the macro before compiling or by specifying a value for
+scull_majoron theinsmodcommand line. Finally, by using thescull_loadscript, the
+user can pass arguments toinsmod on scull_load’s command line.‡
+Here’s the code we use inscull’s source to get a major number:
+if (scull_major) {
+    dev = MKDEV(scull_major, scull_minor);
+    result = register_chrdev_region(dev, scull_nr_devs, "scull");
+} else {
+    result = alloc_chrdev_region(&dev, scull_minor, scull_nr_devs,
+* The Linux Standard Base specifies that init scripts should be placed in/etc/init.d, but some distributions still
+place them elsewhere. In addition, if your script is to be run at boot time, you need to make a link to it from
+the appropriate run-level directory (i.e.,.../rc3.d).
+† Though certain kernel developers have threatened to do exactly that in the future.
+‡ The init scriptscull.initdoesn’t accept driver options on the command line, but it supports a configuration
+file, because it’s designed for automatic use at boot and shutdown time.
+,ch03.22228  Page 48  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+Some Important Data Structures | 49
+            "scull");
+    scull_major = MAJOR(dev);
+}
+if (result < 0) {
+    printk(KERN_WARNING "scull: can't get major %d\n", scull_major);
+    return result;
+}
+Almost all of the sample drivers used in this book use similar code for their major
+number assignment.
+Some Important Data Structures
+As you can imagine, device number registration is just the first of many tasks that
+driver code must carry out. We will soon look at other important driver compo-
+nents, but one other digression is needed first. Most of the fundamental driver opera-
+tions involve three important kernel data structures, called
+file_operations, file,
+and inode. A basic familiarity with these structures is required to be able to do much
+of anything interesting, so we will now take a quick look at each of them before get-
+ting into the details of how to implement the fundamental driver operations.
+File Operations
+So far, we have reserved some device numbers for our use, but we have not yet con-
+nected any of our driver’s operations to those numbers. The
+file_operationsstruc-
+ture is how a char driver sets up this connection. The structure, defined in<linux/fs.h>,
+is a collection of function pointers. Each open file (represented internally by afile
+structure, which we will examine shortly) is associated with its own set of functions
+(by including a field called
+f_opthat points to a file_operationsstructure). The
+operations are mostly in charge of implementing the system calls and are therefore,
+named open, read, and so on. We can consider the file to be an “object” and the
+functions operating on it to be its “methods,” using object-oriented programming
+terminology to denote actions declared by an object to act on itself. This is the first
+sign of object-oriented programming we see in the Linux kernel, and we’ll see more
+in later chapters.
+Conventionally, a
+file_operationsstructure or a pointer to one is calledfops(or
+some variation thereof). Each field in the structure must point to the function in the
+driver that implements a specific operation, or be left
+NULL for unsupported opera-
+tions. The exact behavior of the kernel when aNULL pointer is specified is different
+for each function, as the list later in this section shows.
+The following list introduces all the operations that an application can invoke on a
+device. We’ve tried to keep the list brief so it can be used as a reference, merely sum-
+marizing each operation and the default kernel behavior when a
+NULL pointer is used.
+,ch03.22228  Page 49  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+50 | Chapter 3: Char Drivers
+As you read through the list offile_operationsmethods, you will note that a num-
+ber of parameters include the string__user. This annotation is a form of documenta-
+tion, noting that a pointer is a user-space address that cannot be directly
+dereferenced. For normal compilation,
+__userhas no effect, but it can be used by
+external checking software to find misuse of user-space addresses.
+The rest of the chapter, after describing some other important data structures,
+explains the role of the most important operations and offers hints, caveats, and real
+code examples. We defer discussion of the more complex operations to later chap-
+ters, because we aren’t ready to dig into topics such as memory management, block-
+ing operations, and asynchronous notification quite yet.
+struct module *owner
+The firstfile_operationsfield is not an operation at all; it is a pointer to the
+module that “owns” the structure. This field is used to prevent the module from
+being unloaded while its operations are in use. Almost all the time, it is simply
+initialized to
+THIS_MODULE, a macro defined in<linux/module.h>.
+loff_t (*llseek) (struct file *, loff_t, int);
+The llseekmethod is used to change the current read/write position in a file, and
+the new position is returned as a (positive) return value. Theloff_tparameter is
+a “long offset” and is at least 64 bits wide even on 32-bit platforms. Errors are
+signaled by a negative return value. If this function pointer is
+NULL, seek calls will
+modify the position counter in thefilestructure (described in the section “The
+file Structure”) in potentially unpredictable ways.
+ssize_t (*read) (struct file *, char __user *, size_t, loff_t *);
+Used to retrieve data from the device. A null pointer in this position causes the
+readsystem call to fail with
+-EINVAL (“Invalid argument”). A nonnegative return
+value represents the number of bytes successfully read (the return value is a
+“signed size” type, usually the native integer type for the target platform).
+ssize_t (*aio_read)(struct kiocb *, char __user *, size_t, loff_t);
+Initiates an asynchronous read—a read operation that might not complete
+before the function returns. If this method is
+NULL, all operations will be pro-
+cessed (synchronously) byread instead.
+ssize_t (*write) (struct file *, const char __user *, size_t, loff_t *);
+Sends data to the device. IfNULL, -EINVAL is returned to the program calling the
+writesystem call. The return value, if nonnegative, represents the number of
+bytes successfully written.
+ssize_t (*aio_write)(struct kiocb *, const char __user *, size_t, loff_t *);
+Initiates an asynchronous write operation on the device.
+int (*readdir) (struct file *, void *, filldir_t);
+This field should beNULL for device files; it is used for reading directories and is
+useful only for filesystems.
+,ch03.22228  Page 50  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+Some Important Data Structures | 51
+unsigned int (*poll) (struct file *, struct poll_table_struct *);
+The pollmethod is the back end of three system calls:poll,epoll,and select, all of
+which are used to query whether a read or write to one or more file descriptors
+would block. Thepollmethod should return a bit mask indicating whether non-
+blocking reads or writes are possible, and, possibly, provide the kernel with
+information that can be used to put the calling process to sleep until I/O
+becomes possible. If a driver leaves itspollmethod
+NULL, the device is assumed to
+be both readable and writable without blocking.
+int (*ioctl) (struct inode *, struct file *, unsigned int, unsigned long);
+The ioctlsystem call offers a way to issue device-specific commands (such as for-
+matting a track of a floppy disk, which is neither reading nor writing). Addition-
+ally, a fewioctlcommands are recognized by the kernel without referring to the
+fopstable. If the device doesn’t provide anioctlmethod, the system call returns
+an error for any request that isn’t predefined (-ENOTTY, “No such ioctl for
+device”).
+int (*mmap) (struct file *, struct vm_area_struct *);
+mmapis used to request a mapping of device memory to a process’s address
+space. If this method isNULL, themmap system call returns-ENODEV.
+int (*open) (struct inode *, struct file *);
+Though this is always the first operation performed on the device file, the driver
+is not required to declare a corresponding method. If this entry isNULL, opening
+the device always succeeds, but your driver isn’t notified.
+int (*flush) (struct file *);
+The flushoperation is invoked when a process closes its copy of a file descriptor
+for a device; it should execute (and wait for) any outstanding operations on the
+device. This must not be confused with the fsyncoperation requested by user
+programs. Currently,flushis used in very few drivers; the SCSI tape driver uses
+it, for example, to ensure that all data written makes it to the tape before the
+device is closed. Ifflushis
+NULL, the kernel simply ignores the user application
+request.
+int (*release) (struct inode *, struct file *);
+This operation is invoked when thefilestructure is being released. Likeopen,
+release can beNULL.*
+int (*fsync) (struct file *, struct dentry *, int);
+This method is the back end of thefsyncsystem call, which a user calls to flush
+any pending data. If this pointer isNULL, the system call returns-EINVAL.
+* Note thatreleaseisn’t invoked every time a process callsclose. Whenever afilestructure is shared (for exam-
+ple, after aforkor adup),releasewon’t be invoked until all copies are closed. If you need to flush pending
+data when any copy is closed, you should implement theflush method.
+,ch03.22228  Page 51  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+52 | Chapter 3: Char Drivers
+int (*aio_fsync)(struct kiocb *, int);
+This is the asynchronous version of thefsync method.
+int (*fasync) (int, struct file *, int);
+This operation is used to notify the device of a change in itsFASYNC flag. Asyn-
+chronous notification is an advanced topic and is described in Chapter 6. The
+field can be
+NULL if the driver doesn’t support asynchronous notification.
+int (*lock) (struct file *, int, struct file_lock *);
+The lockmethod is used to implement file locking; locking is an indispensable
+feature for regular files but is almost never implemented by device drivers.
+ssize_t (*readv) (struct file *, const struct iovec *, unsigned long, loff_t *);
+ssize_t (*writev) (struct file *, const struct iovec *, unsigned long, loff_t *);
+These methods implement scatter/gather read and write operations. Applica-
+tions occasionally need to do a single read or write operation involving multiple
+memory areas; these system calls allow them to do so without forcing extra copy
+operations on the data. If these function pointers are left
+NULL, thereadand write
+methods are called (perhaps more than once) instead.
+ssize_t (*sendfile)(struct file *, loff_t *, size_t, read_actor_t, void *);
+This method implements the read side of thesendfilesystem call, which moves
+the data from one file descriptor to another with a minimum of copying. It is
+used, for example, by a web server that needs to send the contents of a file out a
+network connection. Device drivers usually leavesendfile
+NULL.
+ssize_t (*sendpage) (struct file *, struct page *, int, size_t, loff_t *,
+  int);
+sendpageis the other half ofsendfile; it is called by the kernel to send data, one
+page at a time, to the corresponding file. Device drivers do not usually imple-
+ment sendpage.
+unsigned long (*get_unmapped_area)(struct file *, unsigned long, unsigned
+  long, unsigned long, unsigned long);
+The purpose of this method is to find a suitable location in the process’s address
+space to map in a memory segment on the underlying device. This task is nor-
+mally performed by the memory management code; this method exists to allow
+drivers to enforce any alignment requirements a particular device may have.
+Most drivers can leave this method
+NULL.
+int (*check_flags)(int)
+This method allows a module to check the flags passed to an fcntl(F_SETFL...)
+call.
+int (*dir_notify)(struct file *, unsigned long);
+This method is invoked when an application uses fcntlto request directory
+change notifications. It is useful only to filesystems; drivers need not implement
+dir_notify.
+,ch03.22228  Page 52  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+Some Important Data Structures | 53
+The sculldevice driver implements only the most important device methods. Its
+file_operations structure is initialized as follows:
+struct file_operations scull_fops = {
+    .owner =    THIS_MODULE,
+    .llseek =   scull_llseek,
+    .read =     scull_read,
+    .write =    scull_write,
+    .ioctl =    scull_ioctl,
+    .open =     scull_open,
+    .release =  scull_release,
+};
+This declaration uses the standard C tagged structure initialization syntax. This syn-
+tax is preferred because it makes drivers more portable across changes in the defini-
+tions of the structures and, arguably, makes the code more compact and readable.
+Tagged initialization allows the reordering of structure members; in some cases, sub-
+stantial performance improvements have been realized by placing pointers to fre-
+quently accessed members in the same hardware cache line.
+The ﬁle Structure
+struct file, defined in <linux/fs.h>, is the second most important data structure
+used in device drivers. Note that afilehas nothing to do with theFILE pointers of
+user-space programs. AFILE is defined in the C library and never appears in kernel
+code. Astruct file, on the other hand, is a kernel structure that never appears in
+user programs.
+The filestructure represents anopen file. (It is not specific to device drivers; every
+open file in the system has an associatedstruct filein kernel space.) It is created by
+the kernel on openand is passed to any function that operates on the file, until
+the lastclose. After all instances of the file are closed, the kernel releases the data
+structure.
+In the kernel sources, a pointer tostruct fileis usually called eitherfileor filp
+(“file pointer”). We’ll consistently call the pointerfilpto prevent ambiguities with
+the structure itself. Thus,filerefers to the structure andfilpto a pointer to the
+structure.
+The most important fields ofstruct fileare shown here. As in the previous section,
+the list can be skipped on a first reading. However, later in this chapter, when we
+face some real C code, we’ll discuss the fields in more detail.
+mode_t f_mode;
+The file mode identifies the file as either readable or writable (or both), by means
+of the bits
+FMODE_READand FMODE_WRITE. You might want to check this field for
+read/write permission in youropenorioctlfunction, but you don’t need to check
+permissions forreadand write, because the kernel checks before invoking your
+,ch03.22228  Page 53  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+54 | Chapter 3: Char Drivers
+method. An attempt to read or write when the file has not been opened for that
+type of access is rejected without the driver even knowing about it.
+loff_t f_pos;
+The current reading or writing position.loff_tis a 64-bit value on all platforms
+(long longingccterminology). The driver can read this value if it needs to know
+the current position in the file but should not normally change it;readand write
+should update a position using the pointer they receive as the last argument
+instead of acting on
+filp->f_posdirectly. The one exception to this rule is in the
+llseek method, the purpose of which is to change the file position.
+unsigned int f_flags;
+These are the file flags, such asO_RDONLY, O_NONBLOCK, and O_SYNC. A driver should
+check theO_NONBLOCKflag to see if nonblocking operation has been requested (we
+discuss nonblocking I/O in the section “Blocking and Nonblocking Operations”
+in Chapter 1); the other flags are seldom used. In particular, read/write permis-
+sion should be checked using
+f_moderather than f_flags. All the flags are
+defined in the header<linux/fcntl.h>.
+struct file_operations *f_op;
+The operations associated with the file. The kernel assigns the pointer as part of
+its implementation ofopenand then reads it when it needs to dispatch any oper-
+ations. The value infilp->f_opis never saved by the kernel for later reference;
+this means that you can change the file operations associated with your file, and
+the new methods will be effective after you return to the caller. For example, the
+code foropenassociated with major number 1 (/dev/null, /dev/zero, and so on)
+substitutes the operations in
+filp->f_opdepending on the minor number being
+opened. This practice allows the implementation of several behaviors under the
+same major number without introducing overhead at each system call. The abil-
+ity to replace the file operations is the kernel equivalent of “method overriding”
+in object-oriented programming.
+void *private_data;
+The opensystem call sets this pointer toNULL before calling theopenmethod for
+the driver. You are free to make its own use of the field or to ignore it; you can
+use the field to point to allocated data, but then you must remember to free that
+memory in the releasemethod before the
+filestructure is destroyed by the ker-
+nel.private_datais a useful resource for preserving state information across sys-
+tem calls and is used by most of our sample modules.
+struct dentry *f_dentry;
+The directory entry (dentry) structure associated with the file. Device driver writ-
+ers normally need not concern themselves with dentry structures, other than to
+access the
+inode structure asfilp->f_dentry->d_inode.
+,ch03.22228  Page 54  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+Char Device Registration | 55
+The real structure has a few more fields, but they aren’t useful to device drivers. We
+can safely ignore those fields, because drivers never createfilestructures; they only
+access structures created elsewhere.
+The inode Structure
+The inodestructure is used by the kernel internally to represent files. Therefore, it is
+different from thefilestructure that represents an open file descriptor. There can be
+numerous filestructures representing multiple open descriptors on a single file, but
+they all point to a singleinode structure.
+The inodestructure contains a great deal of information about the file. As a general
+rule, only two fields of this structure are of interest for writing driver code:
+dev_t i_rdev;
+For inodes that represent device files, this field contains the actual device number.
+struct cdev *i_cdev;
+struct cdevis the kernel’s internal structure that represents char devices; this
+field contains a pointer to that structure when the inode refers to a char device
+file.
+The type of
+i_rdevchanged over the course of the 2.5 development series, breaking a
+lot of drivers. As a way of encouraging more portable programming, the kernel devel-
+opers have added two macros that can be used to obtain the major and minor num-
+ber from an inode:
+unsigned int iminor(struct inode *inode);
+unsigned int imajor(struct inode *inode);
+In the interest of not being caught by the next change, these macros should be used
+instead of manipulatingi_rdev directly.
+Char Device Registration
+As we mentioned, the kernel uses structures of typestruct cdevto represent char
+devices internally. Before the kernel invokes your device’s operations, you must allo-
+cate and register one or more of these structures.
+* To do so, your code should include
+<linux/cdev.h>, where the structure and its associated helper functions are defined.
+There are two ways of allocating and initializing one of these structures. If you wish
+to obtain a standalonecdev structure at runtime, you may do so with code such as:
+struct cdev *my_cdev = cdev_alloc();
+my_cdev->ops = &my_fops;
+* There is an older mechanism that avoids the use ofcdevstructures (which we discuss in the section “The
+Older Way”). New code should use the newer technique, however.
+,ch03.22228  Page 55  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+56 | Chapter 3: Char Drivers
+Chances are, however, that you will want to embed the cdevstructure within a
+device-specific structure of your own; that is whatsculldoes. In that case, you should
+initialize the structure that you have already allocated with:
+void cdev_init(struct cdev *cdev, struct file_operations *fops);
+Either way, there is one otherstruct cdevfield that you need to initialize. Like the
+file_operationsstructure,struct cdevhas an ownerfield that should be set to
+THIS_MODULE.
+Once the cdev structure is set up, the final step is to tell the kernel about it with a call to:
+int cdev_add(struct cdev *dev, dev_t num, unsigned int count);
+Here, devis thecdevstructure,numis the first device number to which this device
+responds, and countis the number of device numbers that should be associated with
+the device. Oftencountis one, but there are situations where it makes sense to have
+more than one device number correspond to a specific device. Consider, for exam-
+ple, the SCSI tape driver, which allows user space to select operating modes (such as
+density) by assigning multiple minor numbers to each physical device.
+There are a couple of important things to keep in mind when using cdev_add. The
+first is that this call can fail. If it returns a negative error code, your device has not
+been added to the system. It almost always succeeds, however, and that brings up
+the other point: as soon ascdev_addreturns, your device is “live” and its operations
+can be called by the kernel. You should not callcdev_adduntil your driver is com-
+pletely ready to handle operations on the device.
+To remove a char device from the system, call:
+void cdev_del(struct cdev *dev);
+Clearly, you should not access thecdev structure after passing it tocdev_del.
+Device Registration in scull
+Internally,scullrepresents each device with a structure of typestruct scull_dev. This
+structure is defined as:
+struct scull_dev {
+    struct scull_qset *data;  /* Pointer to first quantum set */
+    int quantum;              /* the current quantum size */
+    int qset;                 /* the current array size */
+    unsigned long size;       /* amount of data stored here */
+    unsigned int access_key;  /* used by sculluid and scullpriv */
+    struct semaphore sem;     /* mutual exclusion semaphore     */
+    struct cdev cdev;     /* Char device structure      */
+};
+We discuss the various fields in this structure as we come to them, but for now, we
+call attention tocdev, the struct cdevthat interfaces our device to the kernel. This
+,ch03.22228  Page 56  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+Char Device Registration | 57
+structure must be initialized and added to the system as described above; thescull
+code that handles this task is:
+static void scull_setup_cdev(struct scull_dev *dev, int index)
+{
+    int err, devno = MKDEV(scull_major, scull_minor + index);
+    cdev_init(&dev->cdev, &scull_fops);
+    dev->cdev.owner = THIS_MODULE;
+    dev->cdev.ops = &scull_fops;
+    err = cdev_add (&dev->cdev, devno, 1);
+    /* Fail gracefully if need be */
+    if (err)
+    printk(KERN_NOTICE "Error %d adding scull%d", err, index);
+}
+Since the cdevstructure is embedded within struct scull_dev, cdev_initmust be
+called to perform the initialization of that structure.
+The Older Way
+If you dig through much driver code in the 2.6 kernel, you may notice that quite a
+few char drivers do not use the
+cdevinterface that we have just described. What you
+are seeing is older code that has not yet been upgraded to the 2.6 interface. Since that
+code works as it is, this upgrade may not happen for a long time. For completeness,
+we describe the older char device registration interface, but new code should not use
+it; this mechanism will likely go away in a future kernel.
+The classic way to register a char device driver is with:
+int register_chrdev(unsigned int major, const char *name,
+                    struct file_operations *fops);
+Here, majoris the major number of interest, nameis the name of the driver (it
+appears in/proc/devices), and fopsis the defaultfile_operationsstructure. A call to
+register_chrdevregisters minor numbers 0–255 for the givenmajor, and sets up a
+defaultcdevstructure for each. Drivers using this interface must be prepared to han-
+dleopencalls on all 256 minor numbers (whether they correspond to real devices or
+not), and they cannot use major or minor numbers greater than 255.
+If you useregister_chrdev, the proper function to remove your device(s) from the sys-
+tem is:
+int unregister_chrdev(unsigned int major, const char *name);
+majorand namemust be the same as those passed to register_chrdev, or the call will
+fail.
+,ch03.22228  Page 57  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+58 | Chapter 3: Char Drivers
+open and release
+Now that we’ve taken a quick look at the fields, we start using them in real scull
+functions.
+The open Method
+The openmethod is provided for a driver to do any initialization in preparation for
+later operations. In most drivers,open should perform the following tasks:
+• Check for device-specific errors (such as device-not-ready or similar hardware
+problems)
+• Initialize the device if it is being opened for the first time
+• Update the
+f_op pointer, if necessary
+• Allocate and fill any data structure to be put infilp->private_data
+The first order of business, however, is usually to identify which device is being
+opened. Remember that the prototype for theopen method is:
+int (*open)(struct inode *inode, struct file *filp);
+The inodeargument has the information we need in the form of its i_cdevfield,
+which contains thecdevstructure we set up before. The only problem is that we do
+not normally want thecdevstructure itself, we want thescull_devstructure that con-
+tains thatcdevstructure. The C language lets programmers play all sorts of tricks to
+make that kind of conversion; programming such tricks is error prone, however, and
+leads to code that is difficult for others to read and understand. Fortunately, in this
+case, the kernel hackers have done the tricky stuff for us, in the form of the
+container_of macro, defined in<linux/kernel.h>:
+container_of(pointer, container_type, container_field);
+This macro takes a pointerto a field of typecontainer_field, within a structure of
+typecontainer_type, and returns a pointer to the containing structure. Inscull_open,
+this macro is used to find the appropriate device structure:
+struct scull_dev *dev; /* device information */
+dev = container_of(inode->i_cdev, struct scull_dev, cdev);
+filp->private_data = dev; /* for other methods */
+Once it has found thescull_devstructure,scullstores a pointer to it in theprivate_data
+field of thefile structure for easier access in the future.
+The other way to identify the device being opened is to look at the minor number
+stored in theinodestructure. If you register your device withregister_chrdev, you
+must use this technique. Be sure to useiminorto obtain the minor number from the
+inodestructure, and make sure that it corresponds to a device that your driver is
+actually prepared to handle.
+,ch03.22228  Page 58  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+open and release | 59
+The (slightly simplified) code forscull_open is:
+int scull_open(struct inode *inode, struct file *filp)
+{
+    struct scull_dev *dev; /* device information */
+    dev = container_of(inode->i_cdev, struct scull_dev, cdev);
+    filp->private_data = dev; /* for other methods */
+    /* now trim to 0 the length of the device if open was write-only */
+    if ( (filp->f_flags & O_ACCMODE) == O_WRONLY) {
+        scull_trim(dev); /* ignore errors */
+    }
+    return 0;          /* success */
+}
+The code looks pretty sparse, because it doesn’t do any particular device handling
+when openis called. It doesn’t need to, because thesculldevice is global and persis-
+tent by design. Specifically, there’s no action such as “initializing the device on first
+open,” because we don’t keep an open count forsculls.
+The only real operation performed on the device is truncating it to a length of 0 when
+the device is opened for writing. This is performed because, by design, overwriting a
+sculldevice with a shorter file results in a shorter device data area. This is similar to
+the way opening a regular file for writing truncates it to zero length. The operation
+does nothing if the device is opened for reading.
+We’ll see later how a real initialization works when we look at the code for the other
+scull personalities.
+The release Method
+The role of thereleasemethod is the reverse ofopen. Sometimes you’ll find that the
+method implementation is called device_closeinstead of device_release. Either
+way, the device method should perform the following tasks:
+• Deallocate anything thatopen allocated infilp->private_data
+• Shut down the device on last close
+The basic form of scullhas no hardware to shut down, so the code required is
+minimal:*
+int scull_release(struct inode *inode, struct file *filp)
+{
+    return 0;
+}
+* The other flavors of the device are closed by different functions becausescull_opensubstituted a different
+filp->f_op for each device. We’ll discuss these as we introduce each flavor.
+,ch03.22228  Page 59  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+60 | Chapter 3: Char Drivers
+You may be wondering what happens when a device file is closed more times than it
+is opened. After all, thedupand forksystem calls create copies of open files without
+callingopen; each of those copies is then closed at program termination. For exam-
+ple, most programs don’t open theirstdinfile (or device), but all of them end up clos-
+ing it. How does a driver know when an open device file hasreally been closed?
+The answer is simple: not everyclosesystem call causes thereleasemethod to be
+invoked. Only the calls that actually release the device data structure invoke the
+method—hence its name. The kernel keeps a counter of how many times a
+file
+structure is being used. Neitherforknordupcreates a newfilestructure (onlyopen
+does that); they just increment the counter in the existing structure. Theclosesys-
+tem call executes thereleasemethod only when the counter for the filestructure
+drops to 0, which happens when the structure is destroyed. This relationship
+between thereleasemethod and the closesystem call guarantees that your driver sees
+only onerelease call for eachopen.
+Note that theflushmethod iscalled every time an application callsclose. However,
+very few drivers implementflush, because usually there’s nothing to perform at close
+time unlessrelease is involved.
+As you may imagine, the previous discussion applies even when the application ter-
+minates without explicitly closing its open files: the kernel automatically closes any
+file at process exit time by internally using theclose system call.
+scull’ s Memory Usage
+Before introducing thereadand writeoperations, we’d better look at how and why
+scullperforms memory allocation. “How” is needed to thoroughly understand the
+code, and “why” demonstrates the kind of choices a driver writer needs to make,
+althoughscull is definitely not typical as a device.
+This section deals only with the memory allocation policy insculland doesn’t show
+the hardware management skills you need to write real drivers. These skills are intro-
+duced in Chapters 9 and 10. Therefore, you can skip this section if you’re not inter-
+ested in understanding the inner workings of the memory-orientedscull driver.
+The region of memory used by scull, also called adevice, is variable in length. The
+more you write, the more it grows; trimming is performed by overwriting the device
+with a shorter file.
+The sculldriver introduces two core functions used to manage memory in the Linux
+kernel. These functions, defined in<linux/slab.h>, are:
+void *kmalloc(size_t size, int flags);
+void kfree(void *ptr);
+A call tokmallocattempts to allocatesizebytes of memory; the return value is a
+pointer to that memory orNULL if the allocation fails. Theflagsargument is used to
+,ch03.22228  Page 60  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+scull’s Memory Usage | 61
+describe how the memory should be allocated; we examine those flags in detail in
+Chapter 8. For now, we always use GFP_KERNEL. Allocated memory should be freed
+with kfree. You should never pass anything to kfreethat was not obtained from
+kmalloc. It is, however, legal to pass aNULL pointer tokfree.
+kmallocis not the most efficient way to allocate large areas of memory (see
+Chapter 8), so the implementation chosen forscullis not a particularly smart one.
+The source code for a smart implementation would be more difficult to read, and the
+aim of this section is to showreadand write, not memory management. That’s why
+the code just useskmallocand kfreewithout resorting to allocation of whole pages,
+although that approach would be more efficient.
+On the flip side, we didn’t want to limit the size of the “device” area, for both a
+philosophical reason and a practical one. Philosophically, it’s always a bad idea to
+put arbitrary limits on data items being managed. Practically,scullcan be used to
+temporarily eat up your system’s memory in order to run tests under low-memory
+conditions. Running such tests might help you understand the system’s internals.
+You can use the command cp/dev/zero/dev/scull0to eat all the real RAM withscull,
+and you can use thedd utility to choose how much data is copied to thescull device.
+Inscull, each device is a linked list of pointers, each of which points to a
+scull_dev
+structure. Each such structure can refer, by default, to at most four million bytes,
+through an array of intermediate pointers. The released source uses an array of 1000
+pointers to areas of 4000 bytes. We call each memory area aquantumand the array
+(or its length) aquantum set.Asculldevice and its memory areas are shown in
+Figure 3-1.
+Figure3-1.The layout of a scull device
+Quantum
+Quantum
+Quantum
+Quantum
+.  .  .
+Quantum
+Quantum
+Quantum
+Quantum
+.  .  .
+Data
+Scull_device
+Next
+Scull_qset
+Next
+Scull_qset
+Data Data (end of list)
+,ch03.22228  Page 61  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+62 | Chapter 3: Char Drivers
+The chosen numbers are such that writing a single byte inscullconsumes 8000 or
+12,000 thousand bytes of memory: 4000 for the quantum and 4000 or 8000 for the
+quantum set (according to whether a pointer is represented in 32 bits or 64 bits on
+the target platform). If, instead, you write a huge amount of data, the overhead of the
+linked list is not too bad. There is only one list element for every four megabytes of
+data, and the maximum size of the device is limited by the computer’s memory size.
+Choosing the appropriate values for the quantum and the quantum set is a question
+of policy, rather than mechanism, and the optimal sizes depend on how the device is
+used. Thus, thesculldriver should not force the use of any particular values for the
+quantum and quantum set sizes. Inscull, the user can change the values in charge in
+several ways: by changing the macros
+SCULL_QUANTUMand SCULL_QSETinscull.hat
+compile time, by setting the integer valuesscull_quantumand scull_qsetat module
+load time, or by changing both the current and default values usingioctl at runtime.
+Using a macro and an integer value to allow both compile-time and load-time config-
+uration is reminiscent of how the major number is selected. We use this technique
+for whatever value in the driver is arbitrary or related to policy.
+The only question left is how the default numbers have been chosen. In this particu-
+lar case, the problem is finding the best balance between the waste of memory result-
+ing from half-filled quanta and quantum sets and the overhead of allocation,
+deallocation, and pointer chaining that occurs if quanta and sets are small. Addition-
+ally, the internal design ofkmallocshould be taken into account. (We won’t pursue
+the point now, though; the innards ofkmallocare explored in Chapter 8.) The choice
+of default numbers comes from the assumption that massive amounts of data are
+likely to be written toscullwhile testing it, although normal use of the device will
+most likely transfer just a few kilobytes of data.
+We have already seen the
+scull_devstructure that represents our device internally.
+That structure’squantumand qsetfields hold the device’s quantum and quantum set
+sizes, respectively. The actual data, however, is tracked by a different structure,
+which we call
+struct scull_qset:
+struct scull_qset {
+    void **data;
+    struct scull_qset *next;
+};
+The next code fragment shows in practice howstruct scull_devand struct scull_qset
+are used to hold data. The functionscull_trimis in charge of freeing the whole data
+area and is invoked byscull_openwhen the file is opened for writing. It simply walks
+through the list and frees any quantum and quantum set it finds.
+int scull_trim(struct scull_dev *dev)
+{
+    struct scull_qset *next, *dptr;
+    int qset = dev->qset;   /* "dev" is not-null */
+    int i;
+,ch03.22228  Page 62  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+read and write | 63
+    for (dptr = dev->data; dptr; dptr = next) { /* all the list items */
+        if (dptr->data) {
+            for (i = 0; i < qset; i++)
+                kfree(dptr->data[i]);
+            kfree(dptr->data);
+            dptr->data = NULL;
+        }
+        next = dptr->next;
+        kfree(dptr);
+    }
+    dev->size = 0;
+    dev->quantum = scull_quantum;
+    dev->qset = scull_qset;
+    dev->data = NULL;
+    return 0;
+}
+scull_trimis also used in the module cleanup function to return memory used by
+scull to the system.
+read and write
+The readand writemethods both perform a similar task, that is, copying data from
+and to application code. Therefore, their prototypes are pretty similar, and it’s worth
+introducing them at the same time:
+ssize_t read(struct file *filp, char __user *buff,
+    size_t count, loff_t *offp);
+ssize_t write(struct file *filp, const char __user *buff,
+    size_t count, loff_t *offp);
+For both methods, filpis the file pointer andcountis the size of the requested data
+transfer. Thebuffargument points to the user buffer holding the data to be written or
+the empty buffer where the newly read data should be placed. Finally,offpis a pointer
+to a “long offset type” object that indicates the file position the user is accessing. The
+return value is a “signed size type”; its use is discussed later.
+Let us repeat that the
+buffargument to the readand writemethods is a user-space
+pointer. Therefore, it cannot be directly dereferenced by kernel code. There are a few
+reasons for this restriction:
+• Depending on which architecture your driver is running on, and how the kernel
+was configured, the user-space pointer may not be valid while running in kernel
+mode at all. There may be no mapping for that address, or it could point to some
+other, random data.
+• Even if the pointer does mean the same thing in kernel space, user-space mem-
+ory is paged, and the memory in question might not be resident in RAM when
+the system call is made. Attempting to reference the user-space memory directly
+could generate a page fault, which is something that kernel code is not allowed
+,ch03.22228  Page 63  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+64 | Chapter 3: Char Drivers
+to do. The result would be an “oops,” which would result in the death of the
+process that made the system call.
+• The pointer in question has been supplied by a user program, which could be
+buggy or malicious. If your driver ever blindly dereferences a user-supplied
+pointer, it provides an open doorway allowing a user-space program to access or
+overwrite memory anywhere in the system. If you do not wish to be responsible
+for compromising the security of your users’ systems, you cannot ever derefer-
+ence a user-space pointer directly.
+Obviously, your driver must be able to access the user-space buffer in order to get its
+job done. This access must always be performed by special, kernel-supplied func-
+tions, however, in order to be safe. We introduce some of those functions (which are
+defined in<asm/uaccess.h>) here, and the rest in the section “Using the ioctl Argu-
+ment” in Chapter 1; they use some special, architecture-dependent magic to ensure
+that data transfers between kernel and user space happen in a safe and correct way.
+The code forreadand writeinscullneeds to copy a whole segment of data to or from
+the user address space. This capability is offered by the following kernel functions,
+which copy an arbitrary array of bytes and sit at the heart of mostreadand write
+implementations:
+unsigned long copy_to_user(void __user *to,
+                           const void *from,
+                           unsigned long count);
+unsigned long copy_from_user(void *to,
+                             const void __user *from,
+                             unsigned long count);
+Although these functions behave like normalmemcpyfunctions, a little extra care
+must be used when accessing user space from kernel code. The user pages being
+addressed might not be currently present in memory, and the virtual memory sub-
+system can put the process to sleep while the page is being transferred into place.
+This happens, for example, when the page must be retrieved from swap space. The
+net result for the driver writer is that any function that accesses user space must be
+reentrant, must be able to execute concurrently with other driver functions, and, in
+particular, must be in a position where it can legally sleep. We return to this subject
+in Chapter 5.
+The role of the two functions is not limited to copying data to and from user-space:
+they also check whether the user space pointer is valid. If the pointer is invalid, no copy
+is performed; if an invalid address is encountered during the copy, on the other hand,
+only part of the data is copied. In both cases, the return value is the amount of mem-
+ory still to be copied. Thescullcode looks for this error return, and returns
+-EFAULT to
+the user if it’s not0.
+The topic of user-space access and invalid user space pointers is somewhat advanced
+and is discussed in Chapter 6. However, it’s worth noting that if you don’t need to
+,ch03.22228  Page 64  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+read and write | 65
+check the user-space pointer you can invoke__copy_to_userand __copy_from_user
+instead. This is useful, for example, if you know you already checked the argument.
+Be careful, however; if, in fact, you donotcheck a user-space pointer that you pass to
+these functions, then you can create kernel crashes and/or security holes.
+As far as the actual device methods are concerned, the task of thereadmethod is to
+copy data from the device to user space (usingcopy_to_user), while thewritemethod
+must copy data from user space to the device (usingcopy_from_user). Eachreador
+writesystem call requests transfer of a specific number of bytes, but the driver is free
+to transfer less data—the exact rules are slightly different for reading and writing and
+are described later in this chapter.
+Whatever the amount of data the methods transfer, they should generally update the
+file position at
+*offpto represent the current file position after successful comple-
+tion of the system call. The kernel then propagates the file position change back into
+the
+filestructure when appropriate. Thepreadand pwritesystem calls have differ-
+ent semantics, however; they operate from a given file offset and do not change the
+file position as seen by any other system calls. These calls pass in a pointer to the
+user-supplied position, and discard the changes that your driver makes.
+Figure 3-2 represents how a typicalread implementation uses its arguments.
+Both thereadand writemethods return a negative value if an error occurs. A return
+value greater than or equal to 0, instead, tells the calling program how many bytes
+have been successfully transferred. If some data is transferred correctly and then an
+error happens, the return value must be the count of bytes successfully transferred,
+Figure3-2.The arguments to read
+Kernel Space
+(nonswappable)
+struct file
+Buffer
+(in the driver)
+User Space
+(swappable)
+Buffer
+(in the
+application
+or libc)
+f_count
+f_flags
+f_mode
+f_pos
+....
+....
+copy_to_user()
+ssize_t dev_read(struct file *file, char *buf, size_t count, loff_t *ppos);
+,ch03.22228  Page 65  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+66 | Chapter 3: Char Drivers
+and the error does not get reported until the next time the function is called. Imple-
+menting this convention requires, of course, that your driver remember that the error
+has occurred so that it can return the error status in the future.
+Although kernel functions return a negative number to signal an error, and the value
+of the number indicates the kind of error that occurred (as introduced in Chapter 2),
+programs that run in user space always see
+–1as the error return value. They need to
+access theerrnovariable to find out what happened. The user-space behavior is dic-
+tated by the POSIX standard, but that standard does not make requirements on how
+the kernel operates internally.
+The read Method
+The return value forread is interpreted by the calling application program:
+• If the value equals the countargument passed to the readsystem call, the
+requested number of bytes has been transferred. This is the optimal case.
+• If the value is positive, but smaller thancount, only part of the data has been
+transferred. This may happen for a number of reasons, depending on the device.
+Most often, the application program retries the read. For instance, if you read
+using thefreadfunction, the library function reissues the system call until com-
+pletion of the requested data transfer.
+• If the value is
+0, end-of-file was reached (and no data was read).
+• A negative value means there was an error. The value specifies what the error
+was, according to<linux/errno.h>. Typical values returned on error include-EINTR
+(interrupted system call) or-EFAULT (bad address).
+What is missing from the preceding list is the case of “there is no data, but it may
+arrive later.” In this case, thereadsystem call should block. We’ll deal with blocking
+input in Chapter 6.
+The scullcode takes advantage of these rules. In particular, it takes advantage of the
+partial-read rule. Each invocation ofscull_readdeals only with a single data quan-
+tum, without implementing a loop to gather all the data; this makes the code shorter
+and easier to read. If the reading program really wants more data, it reiterates the
+call. If the standard I/O library (i.e.,fread) is used to read the device, the application
+won’t even notice the quantization of the data transfer.
+If the current read position is greater than the device size, thereadmethod of scull
+returns
+0 to signal that there’s no data available (in other words, we’re at end-of-file).
+This situation can happen if process A is reading the device while process B opens it
+for writing, thus truncating the device to a length of 0. Process A suddenly finds itself
+past end-of-file, and the nextread call returns
+0.
+,ch03.22228  Page 66  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+read and write | 67
+Here is the code forread(ignore the calls todown_interruptibleand upfor now; we
+will get to them in the next chapter):
+ssize_t scull_read(struct file *filp, char __user *buf, size_t count,
+                loff_t *f_pos)
+{
+    struct scull_dev *dev = filp->private_data;
+    struct scull_qset *dptr;    /* the first listitem */
+    int quantum = dev->quantum, qset = dev->qset;
+    int itemsize = quantum * qset; /* how many bytes in the listitem */
+    int item, s_pos, q_pos, rest;
+    ssize_t retval = 0;
+    if (down_interruptible(&dev->sem))
+        return -ERESTARTSYS;
+    if (*f_pos >= dev->size)
+        goto out;
+    if (*f_pos + count > dev->size)
+        count = dev->size - *f_pos;
+    /* find listitem, qset index, and offset in the quantum */
+    item = (long)*f_pos / itemsize;
+    rest = (long)*f_pos % itemsize;
+    s_pos = rest / quantum; q_pos = rest % quantum;
+    /* follow the list up to the right position (defined elsewhere) */
+    dptr = scull_follow(dev, item);
+    if (dptr == NULL || !dptr->data || ! dptr->data[s_pos])
+        goto out; /* don't fill holes */
+    /* read only up to the end of this quantum */
+    if (count > quantum - q_pos)
+        count = quantum - q_pos;
+    if (copy_to_user(buf, dptr->data[s_pos] + q_pos, count)) {
+        retval = -EFAULT;
+        goto out;
+    }
+    *f_pos += count;
+    retval = count;
+  out:
+    up(&dev->sem);
+    return retval;
+}
+,ch03.22228  Page 67  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+68 | Chapter 3: Char Drivers
+The write Method
+write, likeread, can transfer less data than was requested, according to the following
+rules for the return value:
+• If the value equalscount, the requested number of bytes has been transferred.
+• If the value is positive, but smaller thancount, only part of the data has been
+transferred. The program will most likely retry writing the rest of the data.
+• If the value is0, nothing was written. This result is not an error, and there is no
+reason to return an error code. Once again, the standard library retries the call to
+write. We’ll examine the exact meaning of this case in Chapter 6, where block-
+ingwrite is introduced.
+• A negative value means an error occurred; as forread, valid error values are
+those defined in<linux/errno.h>.
+Unfortunately, there may still be misbehaving programs that issue an error message
+and abort when a partial transfer is performed. This happens because some program-
+mers are accustomed to seeing writecalls that either fail or succeed completely,
+which is actually what happens most of the time and should be supported by devices
+as well. This limitation in thescullimplementation could be fixed, but we didn’t
+want to complicate the code more than necessary.
+The scullcode forwritedeals with a single quantum at a time, as thereadmethod
+does:
+ssize_t scull_write(struct file *filp, const char __user *buf, size_t count,
+                loff_t *f_pos)
+{
+    struct scull_dev *dev = filp->private_data;
+    struct scull_qset *dptr;
+    int quantum = dev->quantum, qset = dev->qset;
+    int itemsize = quantum * qset;
+    int item, s_pos, q_pos, rest;
+    ssize_t retval = -ENOMEM; /* value used in "goto out" statements */
+    if (down_interruptible(&dev->sem))
+        return -ERESTARTSYS;
+    /* find listitem, qset index and offset in the quantum */
+    item = (long)*f_pos / itemsize;
+    rest = (long)*f_pos % itemsize;
+    s_pos = rest / quantum; q_pos = rest % quantum;
+    /* follow the list up to the right position */
+    dptr = scull_follow(dev, item);
+    if (dptr == NULL)
+        goto out;
+    if (!dptr->data) {
+        dptr->data = kmalloc(qset * sizeof(char *), GFP_KERNEL);
+        if (!dptr->data)
+,ch03.22228  Page 68  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+read and write | 69
+            goto out;
+        memset(dptr->data, 0, qset * sizeof(char *));
+    }
+    if (!dptr->data[s_pos]) {
+        dptr->data[s_pos] = kmalloc(quantum, GFP_KERNEL);
+        if (!dptr->data[s_pos])
+            goto out;
+    }
+    /* write only up to the end of this quantum */
+    if (count > quantum - q_pos)
+        count = quantum - q_pos;
+    if (copy_from_user(dptr->data[s_pos]+q_pos, buf, count)) {
+        retval = -EFAULT;
+        goto out;
+    }
+    *f_pos += count;
+    retval = count;
+        /* update the size */
+    if (dev->size < *f_pos)
+        dev->size = *f_pos;
+  out:
+    up(&dev->sem);
+    return retval;
+}
+readv and writev
+Unix systems have long supported two system calls named readvand writev. These
+“vector” versions ofreadand writetake an array of structures, each of which con-
+tains a pointer to a buffer and a length value. Areadvcall would then be expected to
+read the indicated amount into each buffer in turn.writev, instead, would gather
+together the contents of each buffer and put them out as a single write operation.
+If your driver does not supply methods to handle the vector operations,readvand
+writevare implemented with multiple calls to yourreadand writemethods. In many
+situations, however, greater efficiency is acheived by implementingreadvand writev
+directly.
+The prototypes for the vector operations are:
+ssize_t (*readv) (struct file *filp, const struct iovec *iov,
+                  unsigned long count, loff_t *ppos);
+ssize_t (*writev) (struct file *filp, const struct iovec *iov,
+                  unsigned long count, loff_t *ppos);
+Here, the filpand pposarguments are the same as for readand write. The iovec
+structure, defined in<linux/uio.h>, looks like:
+struct iovec
+{
+,ch03.22228  Page 69  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+70 | Chapter 3: Char Drivers
+    void __user *iov_base;
+    __kernel_size_t iov_len;
+};
+Eachiovecdescribes one chunk of data to be transferred; it starts atiov_base(in user
+space) and isiov_lenbytes long. Thecountparameter tells the method how many
+iovecstructures there are. These structures are created by the application, but the
+kernel copies them into kernel space before calling the driver.
+The simplest implementation of the vectored operations would be a straightforward
+loop that just passes the address and length out of eachiovecto the driver’sreador
+writefunction. Often, however, efficient and correct behavior requires that the driver
+do something smarter. For example, awritevon a tape drive should write the con-
+tents of all theiovec structures as a single record on the tape.
+Many drivers, however, gain no benefit from implementing these methods them-
+selves. Therefore,scullomits them. The kernel emulates them with readand write,
+and the end result is the same.
+Playing with the New Devices
+Once you are equipped with the four methods just described, the driver can be com-
+piled and tested; it retains any data you write to it until you overwrite it with new
+data. The device acts like a data buffer whose length is limited only by the amount of
+real RAM available. You can try usingcp,dd, and input/output redirection to test out
+the driver.
+The freecommand can be used to see how the amount of free memory shrinks and
+expands according to how much data is written intoscull.
+To get more confident with reading and writing one quantum at a time, you can add
+aprintkat an appropriate point in the driver and watch what happens while an appli-
+cation reads or writes large chunks of data. Alternatively, use thestraceutility to
+monitor the system calls issued by a program, together with their return values. Trac-
+ing acpor an ls -l > /dev/scull0shows quantized reads and writes. Monitoring (and
+debugging) techniques are presented in detail in Chapter 4
+Quick Reference
+This chapter introduced the following symbols and header files. The list of the fields
+in
+struct file_operations and struct file is not repeated here.
+,ch03.22228  Page 70  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+Quick Reference | 71
+#include <linux/types.h>
+dev_t
+dev_t is the type used to represent device numbers within the kernel.
+int MAJOR(dev_t dev);
+int MINOR(dev_t dev);
+Macros that extract the major and minor numbers from a device number.
+dev_t MKDEV(unsigned int major, unsigned int minor);
+Macro that builds adev_t data item from the major and minor numbers.
+#include <linux/fs.h>
+The “filesystem” header is the header required for writing device drivers. Many
+important functions and data structures are declared in here.
+int register_chrdev_region(dev_t first, unsigned int count, char *name)
+int alloc_chrdev_region(dev_t *dev, unsigned int firstminor, unsigned int
+  count, char *name)
+void unregister_chrdev_region(dev_t first, unsigned int count);
+Functions that allow a driver to allocate and free ranges of device numbers.
+register_chrdev_regionshould be used when the desired major number is known
+in advance; for dynamic allocation, usealloc_chrdev_region instead.
+int register_chrdev(unsigned int major, const char *name, struct file_operations
+  *fops);
+The old (pre-2.6) char device registration routine. It is emulated in the 2.6 ker-
+nel but should not be used for new code. If the major number is not 0, it is used
+unchanged; otherwise a dynamic number is assigned for this device.
+int unregister_chrdev(unsigned int major, const char *name);
+Function that undoes a registration made withregister_chrdev. Bothmajorand
+the namestring must contain the same values that were used to register the
+driver.
+struct file_operations;
+struct file;
+struct inode;
+Three important data structures used by most device drivers. Thefile_operations
+structure holds a char driver’s methods;struct filerepresents an open file, and
+struct inode represents a file on disk.
+#include <linux/cdev.h>
+struct cdev *cdev_alloc(void);
+void cdev_init(struct cdev *dev, struct file_operations *fops);
+int cdev_add(struct cdev *dev, dev_t num, unsigned int count);
+void cdev_del(struct cdev *dev);
+Functions for the management ofcdevstructures, which represent char devices
+within the kernel.
+,ch03.22228  Page 71  Friday, January 21, 2005  1:32 PM
+This is the Title of the Book, eMatter Edition
+Copyright © 2005 O’Reilly & Associates, Inc. All rights reserved.
+72 | Chapter 3: Char Drivers
+#include <linux/kernel.h>
+container_of(pointer, type, field);
+A convenience macro that may be used to obtain a pointer to a structure from a
+pointer to some other structure contained within it.
+#include <asm/uaccess.h>
+This include file declares functions used by kernel code to move data to and
+from user space.
+unsigned long copy_from_user (void *to, const void *from, unsigned long
+  count);
+unsigned long copy_to_user (void *to, const void *from, unsigned long count);
+Copy data between user space and kernel space.
+,ch03.22228  Page 72  Friday, January 21, 2005  1:32 PM

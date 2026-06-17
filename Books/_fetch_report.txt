@@ -1,0 +1,24 @@
+BOOK FETCH REPORT  (ok=22 pending_conversion=0 fail=0)
+
+OK   operating_systems/ostep_vm_paging          28920 chars  https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf
+OK   operating_systems/ostep_cpu_sched          27147 chars  https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf
+OK   operating_systems/ostep_vm_beyondphys      26900 chars  https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys.pdf
+OK   operating_systems/ostep_threads_sema       43804 chars  https://pages.cs.wisc.edu/~remzi/OSTEP/threads-sema.pdf
+OK   operating_systems/ostep_cpu_mechanisms     39155 chars  https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf
+OK   operating_systems/ostep_vm_tlbs            40721 chars  https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf
+OK   operating_systems/xv6_book                277323 chars  https://pdos.csail.mit.edu/6.828/2023/xv6/book-riscv-rev3.pdf
+OK   operating_systems/little_book_of_semaphores  231322 chars  https://greenteapress.com/semaphores/LittleBookOfSemaphores.pdf
+OK   linux_kernel/ldd3_ch01_intro               38071 chars  https://lwn.net/images/pdf/LDD3/ch01.pdf
+OK   linux_kernel/ldd3_ch02_modules             70102 chars  https://lwn.net/images/pdf/LDD3/ch02.pdf
+OK   linux_kernel/ldd3_ch03_char                76790 chars  https://lwn.net/images/pdf/LDD3/ch03.pdf
+OK   linux_kernel/ldd3_ch15_memmap             132084 chars  https://lwn.net/images/pdf/LDD3/ch15.pdf
+OK   linux_kernel/lkmpg                        347047 chars  https://sysprog21.github.io/lkmpg/
+OK   linux_kernel/ebpf_what_is                  19774 chars  https://ebpf.io/what-is-ebpf/
+OK   compilers/crenshaw_01_intro                14162 chars  https://compilers.iecc.com/crenshaw/tutor1.txt
+OK   compilers/crenshaw_02_expr                 27507 chars  https://compilers.iecc.com/crenshaw/tutor2.txt
+OK   compilers/crenshaw_05_control              41754 chars  https://compilers.iecc.com/crenshaw/tutor5.txt
+OK   compilers/wirth_compiler_construction_1   106424 chars  https://people.inf.ethz.ch/wirth/CompilerConstruction/CompilerConstruction1.pdf
+OK   compilers/wirth_compiler_construction_2   154929 chars  https://people.inf.ethz.ch/wirth/CompilerConstruction/CompilerConstruction2.pdf
+OK   compilers/ghuloum_incremental              62226 chars  http://scheme2006.cs.uchicago.edu/11-ghuloum.pdf
+OK   compilers/crafting_interpreters_map        28745 chars  https://craftinginterpreters.com/a-map-of-the-territory.html
+OK   compilers/crafting_interpreters_treewalk    1140 chars  https://craftinginterpreters.com/a-tree-walk-interpreter.html
