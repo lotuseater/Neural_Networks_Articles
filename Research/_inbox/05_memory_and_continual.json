@@ -1,0 +1,241 @@
+{
+  "key": "memory_and_continual",
+  "title": "Long-term Memory & Continual Learning (no retraining)",
+  "area": "Long-term Memory & Continual Learning for a Frozen Local LLM (no retraining)",
+  "summary": "A frozen LLM is stateless: everything it \"knows\" mid-session lives in the context window, which is finite, lossy under length, and wiped between sessions. The dominant no-retraining fix is to wrap the model in an external memory subsystem that writes, organizes, decays, consolidates, and retrieves natural-language (or embedding-indexed) records into the prompt — effectively giving the frozen model an evolving long-term memory via inference-time orchestration instead of weight updates. The design space splits cleanly into an OS-paging lineage (MemGPT/Letta: tiered core/recall/archival memory with self-paged context), a cognitive-architecture lineage (Park's memory stream with recency×importance×relevance scoring + reflection; MemoryBank's Ebbinghaus decay; A-MEM's Zettelkasten linking; EM-LLM's surprise-based episodic segmentation), and a production/personalization lineage (Mem0 extract-and-consolidate, LaMP retrieval-based personalization). These are cheap and local-friendly because the heavy lifting is embedding search + small summarization calls over a vector/graph store, not GPU training; the honest costs are extra LLM round-trips per turn (memory write/reflect/consolidate), retrieval latency, and prompt-token inflation. Knowledge editing (ROME/MEMIT) is in-scope conceptually but edits base weights, so it is a borderline/flagged technique, not a true \"frozen-model wrapper.\"",
+  "techniques": [
+    {
+      "name": "MemGPT / Letta — OS-style tiered memory + self-paging",
+      "what": "Treats the context window like RAM and an external store like disk; the LLM issues function calls to page facts between core (always-in-context), recall (conversation history), and archival (vector DB) memory.",
+      "when_it_helps": "Unbounded conversations/documents that exceed the window; agents that must persist evolving user facts and self-edit their own 'core memory' across sessions.",
+      "quality": "Strong on multi-session consistency and document QA vs fixed-window baselines; limits: relies on the model reliably emitting memory function-calls (small local models are flakier at this), self-edited core memory can drift or bloat, and each page-in/page-out is an extra LLM call.",
+      "cost": "Moderate-high: every turn may add 1-3 extra LLM calls (memory search, core-memory edit, function-call parsing) plus vector lookups; token cost grows with how much paged content is injected. Local-runnable with a small embedder + SQLite/vector store.",
+      "augmentation_idea": "Add a 'memory OS' layer around the frozen local model: fixed-size core-memory block (persona + key user facts, always prepended), a recall buffer of recent turns, and an archival vector store; expose page_in/page_out/edit_core as tool calls and trigger a 'memory pressure' flush-to-summary when the working set nears a token budget — directly mirroring OS paging and a Cognos working/episodic split.",
+      "sources": [
+        {
+          "title": "MemGPT: Towards LLMs as Operating Systems (arXiv:2310.08560)",
+          "url": "https://arxiv.org/abs/2310.08560"
+        },
+        {
+          "title": "MemGPT PDF",
+          "url": "https://arxiv.org/pdf/2310.08560"
+        }
+      ]
+    },
+    {
+      "name": "Generative Agents (Park et al.) — memory stream + recency×importance×relevance + reflection",
+      "what": "A time-stamped natural-language memory stream; retrieval scores each record by a weighted sum of exponential-decay recency, LLM-rated importance (1-10), and embedding relevance, and periodically 'reflects' to synthesize high-level memories from low-level ones.",
+      "when_it_helps": "Long-lived personalized agents/companions where salience and abstraction matter — surfacing the few records that actually inform the current moment, and growing higher-order beliefs about the user/world.",
+      "quality": "Ablations show all three score components contribute and reflection materially improves believability/behavioral coherence; limits: importance ratings cost an LLM call per memory and are noisy, reflection adds periodic batch cost, and weights (α) need tuning per domain.",
+      "cost": "Low-moderate per retrieval (embedding sim + arithmetic), but importance-rating and reflection are extra LLM calls; on a local model, rate importance in cheap batches and reflect on a schedule, not every turn.",
+      "augmentation_idea": "Implement the salience layer for a local model exactly as score = α_rec·decay(Δt) + α_imp·importance + α_rel·cos_sim; gate which memories enter the prompt by this score, and run a nightly/every-N-turns 'reflection' pass that asks the frozen model to summarize clusters into semantic memories — your decay + salience + consolidation triad in one mechanism.",
+      "sources": [
+        {
+          "title": "Generative Agents: Interactive Simulacra of Human Behavior (arXiv:2304.03442)",
+          "url": "https://arxiv.org/abs/2304.03442"
+        },
+        {
+          "title": "Generative Agents PDF",
+          "url": "https://arxiv.org/pdf/2304.03442"
+        }
+      ]
+    },
+    {
+      "name": "A-MEM — agentic memory with Zettelkasten dynamic linking",
+      "what": "Each new memory becomes an atomic 'note' with LLM-generated keywords/tags/contextual description; the system then links it to semantically related existing notes AND can update those older notes' context (memory evolution) — building an interconnected knowledge graph rather than a flat list.",
+      "when_it_helps": "Knowledge that accretes and re-contextualizes over time (research assistants, ongoing projects) where multi-hop connections between memories beat top-k flat retrieval.",
+      "quality": "Reports gains over flat-RAG/fixed-operation memory baselines across six foundation models, esp. on multi-hop reasoning; limits: note generation + link discovery + back-updates are several LLM calls per write, and the graph can grow noisy links without pruning.",
+      "cost": "Write-heavy: each new memory triggers attribute generation + nearest-neighbor link selection + optional updates to neighbors (extra LLM calls). Retrieval is cheap (graph + embeddings). Front-loads cost at write time — fine if writes are rarer than reads.",
+      "augmentation_idea": "Give the local model a Zettelkasten note layer: on each salient event, generate a compact note (summary+tags) and connect it to its k nearest existing notes; at retrieval, expand from the query's matched notes along links (spreading activation) before injecting — ties directly to memory_connect / spreading_activation / traverse_knowledge_graph style operations.",
+      "sources": [
+        {
+          "title": "A-MEM: Agentic Memory for LLM Agents (arXiv:2502.12110)",
+          "url": "https://arxiv.org/abs/2502.12110"
+        },
+        {
+          "title": "A-MEM GitHub (agiresearch/A-mem)",
+          "url": "https://github.com/agiresearch/a-mem"
+        }
+      ]
+    },
+    {
+      "name": "EM-LLM — human-inspired episodic memory, surprise-based segmentation",
+      "what": "Segments the token stream into 'episodic events' online using Bayesian surprise (spikes in next-token negative log-likelihood) refined by graph-theoretic boundary tuning; retrieves whole events via two-stage similarity + temporal-contiguity, giving effectively infinite context with NO fine-tuning.",
+      "when_it_helps": "Very long single inputs/sessions (books, logs, long transcripts) where you want coherent event chunks instead of arbitrary fixed-size windows, and where retrieval should respect temporal neighborhoods.",
+      "quality": "Outperforms the InfLLM retrieval baseline on LongBench/∞-Bench across several base LLMs; event boundaries correlate with human-perceived events. Limits: needs access to model logits/attention KV (deeper integration than a pure prompt wrapper), and benefits are largest on long-context retrieval tasks.",
+      "cost": "Moderate: surprise computation reuses the forward pass (cheap), but it operates at the KV-cache/attention level — more engineering than a black-box API wrapper; well-suited to a locally hosted open model where you control inference.",
+      "augmentation_idea": "On a local open-weights model where you own the inference loop, chunk long inputs into episodes at surprise spikes rather than fixed 512-token blocks, store each episode as an episodic-memory unit, and at recall pull the matched episode PLUS its temporal neighbors — a concrete 'episodic' tier distinct from semantic memory in the Cognos subsystem.",
+      "sources": [
+        {
+          "title": "Human-inspired Episodic Memory for Infinite Context LLMs (arXiv:2407.09450)",
+          "url": "https://arxiv.org/abs/2407.09450"
+        },
+        {
+          "title": "EM-LLM project page",
+          "url": "https://em-llm.github.io/"
+        }
+      ]
+    },
+    {
+      "name": "MemoryBank — Ebbinghaus forgetting-curve decay + reinforcement",
+      "what": "A long-term memory store whose updating mechanism is modeled on the Ebbinghaus forgetting curve: memory strength decays exponentially with elapsed time but is reinforced (reset/boosted) on each recall, and the system also synthesizes a user-personality profile from past interactions.",
+      "when_it_helps": "Companion/assistant settings over days-to-weeks where you want human-like forgetting (stale, unrevisited facts fade; repeatedly-used facts stick) and personalization without retraining.",
+      "quality": "Demonstrated in SiliconFriend companion; produces empathetic, personality-aware recall over long horizons. Limits: decay parameters are heuristic, and a pure recency/strength decay can drop facts that are rare-but-critical unless importance is also weighted.",
+      "cost": "Very low: decay is arithmetic over timestamps + access counts; profile synthesis is an occasional LLM summarization call. Trivially local.",
+      "augmentation_idea": "Add an Ebbinghaus decay/reinforcement field to every memory record (strength s = exp(-Δt/S), S grows on each recall); prune or de-prioritize low-strength memories at retrieval — combine with Park-style importance so 'important' memories decay slower. This is the literal decay_memories + spaced_review mechanism for a frozen model.",
+      "sources": [
+        {
+          "title": "MemoryBank: Enhancing LLMs with Long-Term Memory (arXiv:2305.10250)",
+          "url": "https://arxiv.org/abs/2305.10250"
+        },
+        {
+          "title": "MemoryBank-SiliconFriend GitHub",
+          "url": "https://github.com/zhongwanjun/memorybank-siliconfriend"
+        }
+      ]
+    },
+    {
+      "name": "Recursive summarization — consolidation of long dialogue",
+      "what": "Maintains a running memory by recursively summarizing: summarize a small chunk, then repeatedly fold (previous_summary + new_context) -> new_summary, and answer using the latest summary as primary context.",
+      "when_it_helps": "Cheapest path to multi-session continuity and very long conversations on a small local model — compresses unbounded history into a short, always-injectable state.",
+      "quality": "Improves response consistency in long conversations; summaries are far shorter than raw history. Limits: lossy — fine-grained or numeric details get smoothed away, and errors can compound across recursive folds (summary drift).",
+      "cost": "Low and bounded: ~one summarization call per chunk/turn; keeps prompt tokens roughly constant regardless of history length — ideal for token-tight local setups.",
+      "augmentation_idea": "Run a 'consolidation' layer that folds recent turns into a compact running state and periodically promotes durable facts from that state into the episodic/semantic store (sleep-like consolidation), so the short summary handles continuity while the vector store preserves detail — your memory_consolidate operation made concrete.",
+      "sources": [
+        {
+          "title": "Recursively Summarizing Enables Long-Term Dialogue Memory (arXiv:2308.15022)",
+          "url": "https://arxiv.org/abs/2308.15022"
+        },
+        {
+          "title": "Recursive summarization HTML",
+          "url": "https://arxiv.org/html/2308.15022v3"
+        }
+      ]
+    },
+    {
+      "name": "Mem0 — extract/consolidate production memory layer (+ graph variant)",
+      "what": "A pipeline that, each turn, uses the LLM to EXTRACT salient facts, then DECIDES add/update/delete against existing memories (dedup + conflict resolution), storing them in a vector store; Mem0g adds a graph representation of entities/relations.",
+      "when_it_helps": "Practical, deployable personalization where you want stable, deduplicated, non-contradictory long-term facts and low serving cost across sessions.",
+      "quality": "Reports strong accuracy on long-conversation benchmarks with ~90% token savings and ~91% lower p95 latency vs full-context baselines. Limits: extract/update is itself an LLM call (a small local model may mis-extract or wrongly overwrite), and aggressive consolidation can lose nuance.",
+      "cost": "Low at serve time (small injected memory set => big token savings) but adds an extract+reconcile LLM call on writes. The token/latency win is the headline result and is local-friendly.",
+      "augmentation_idea": "Wrap the frozen local model with an extract-then-reconcile writer: after each exchange, have a cheap pass pull candidate facts and run add/update/delete against the store (conflict resolution = the 'update memory' / memory_revise operation), so the prompt only ever carries a few authoritative, current facts instead of raw history.",
+      "sources": [
+        {
+          "title": "Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory (arXiv:2504.19413)",
+          "url": "https://arxiv.org/abs/2504.19413"
+        },
+        {
+          "title": "Mem0 GitHub",
+          "url": "https://github.com/mem0ai/mem0"
+        }
+      ]
+    },
+    {
+      "name": "LaMP — retrieval-based personalization from a user profile",
+      "what": "Personalizes outputs by retrieving the most relevant items from a per-user profile (their past texts/items) and prepending them — studies term-matching, semantic, and time-aware retrievers; works zero-shot with a frozen off-the-shelf LLM.",
+      "when_it_helps": "Tailoring tone/style/factual preferences to an individual user without any per-user training, using only their stored history.",
+      "quality": "~12.2% average relative improvement zero-shot (frozen model) from retrieval-augmented personalization, larger with fine-tuning (which is out of scope here). Limits: depends on retriever quality and a populated profile (cold-start weakness).",
+      "cost": "Low: an embedding retrieval + a few injected profile items per request. Fully compatible with a frozen local model.",
+      "augmentation_idea": "Maintain a per-user profile store and, at inference, retrieve time-aware top-k profile snippets to prepend — the 'retrieval-based personalization' tier of the memory subsystem, distinct from task/episodic memory; use a time-aware retriever so recent preferences outrank stale ones.",
+      "sources": [
+        {
+          "title": "LaMP: When Large Language Models Meet Personalization (arXiv:2304.11406)",
+          "url": "https://arxiv.org/abs/2304.11406"
+        },
+        {
+          "title": "LaMP benchmark GitHub",
+          "url": "https://github.com/LaMP-Benchmark/LaMP"
+        }
+      ]
+    },
+    {
+      "name": "ROME / MEMIT — knowledge editing (BORDERLINE: edits weights)",
+      "what": "Locate-and-edit methods: ROME identifies the MLP layer that causally mediates a fact and rewrites its weights with a rank-one update; MEMIT scales this to insert thousands of facts in bulk across multiple layers.",
+      "when_it_helps": "When you must change a specific factual association permanently and parametrically (so it generalizes without retrieval), e.g. correcting an outdated fact the model emits unprompted.",
+      "quality": "MEMIT stores ~10k edits with generalization and limited bleedover on GPT-J/NeoX; BUT literature flags representation shattering and gradual/catastrophic forgetting at scale — edits can silently degrade unrelated knowledge. FLAG: this MODIFIES BASE WEIGHTS, so it violates the 'frozen model' constraint and is only borderline-in-scope.",
+      "cost": "One-time compute to compute the update (no full training), but it is a weight write, not an inference-time wrapper; risk of irreversible/hard-to-detect collateral damage.",
+      "augmentation_idea": "Prefer the non-parametric analogue: instead of editing weights, store the correction as a high-importance, low-decay semantic memory that is always retrieved for the relevant query (a 'memory override' record) — achieving ROME's effect without touching weights. Mention ROME/MEMIT only as the parametric alternative and the reason to stay non-parametric on a frozen model.",
+      "sources": [
+        {
+          "title": "Mass-Editing Memory in a Transformer / MEMIT (arXiv:2210.07229)",
+          "url": "https://arxiv.org/abs/2210.07229"
+        },
+        {
+          "title": "Model Editing at Scale leads to Gradual and Catastrophic Forgetting (arXiv:2401.07453)",
+          "url": "https://arxiv.org/html/2401.07453v3"
+        }
+      ]
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "MemGPT: Towards LLMs as Operating Systems (arXiv:2310.08560)",
+      "url": "https://arxiv.org/abs/2310.08560",
+      "why": "Canonical OS-paging memory architecture; the core/recall/archival tiers and self-paging tool-calls are the backbone of the proposed working/episodic/semantic subsystem and the direct OS-paging cross-link."
+    },
+    {
+      "title": "Generative Agents: Interactive Simulacra of Human Behavior (arXiv:2304.03442)",
+      "url": "https://arxiv.org/abs/2304.03442",
+      "why": "Defines the recency×importance×relevance retrieval score + reflection — the precise mechanism for decay, salience, and consolidation a frozen model needs."
+    },
+    {
+      "title": "A-MEM: Agentic Memory for LLM Agents (arXiv:2502.12110)",
+      "url": "https://arxiv.org/abs/2502.12110",
+      "why": "State-of-the-art agentic, self-organizing memory (Zettelkasten linking + memory evolution); the graph/linking layer beyond flat top-k retrieval."
+    },
+    {
+      "title": "Human-inspired Episodic Memory for Infinite Context LLMs / EM-LLM (arXiv:2407.09450)",
+      "url": "https://arxiv.org/abs/2407.09450",
+      "why": "Best explainer for an explicit EPISODIC tier: surprise-based event segmentation + temporal-contiguity retrieval, no fine-tuning, validated against human cognition."
+    },
+    {
+      "title": "MemoryBank: Enhancing LLMs with Long-Term Memory (arXiv:2305.10250)",
+      "url": "https://arxiv.org/abs/2305.10250",
+      "why": "Cleanest, cheapest implementation of biologically-grounded DECAY (Ebbinghaus curve) + reinforcement — the forgetting half of the subsystem."
+    },
+    {
+      "title": "Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory (arXiv:2504.19413)",
+      "url": "https://arxiv.org/abs/2504.19413",
+      "why": "The honest cost/quality anchor: extract-and-consolidate with measured ~90% token savings and ~91% lower p95 latency — what 'cheap and fast on local hardware' looks like in numbers."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. Problem framing: a frozen LLM is stateless — context window as the only memory, its limits, and why no-retraining external memory is the answer",
+    "2. A memory taxonomy for a frozen model: working / episodic / semantic / procedural tiers (map to Cognos memory subsystem)",
+    "3. The OS-paging lineage: MemGPT/Letta core/recall/archival + self-paging (cross-link to OS virtual memory & page faults)",
+    "4. The cognitive lineage: Park memory stream (recency×importance×relevance) + reflection; A-MEM Zettelkasten linking; EM-LLM episodic surprise segmentation",
+    "5. Decay, salience & consolidation: MemoryBank Ebbinghaus forgetting + reinforcement; recursive summarization; sleep-like consolidation/promotion between tiers",
+    "6. Retrieval & personalization: Mem0 extract/reconcile (add/update/delete), LaMP profile retrieval, time-aware retrievers",
+    "7. Knowledge editing as the parametric alternative (ROME/MEMIT) — flagged as weight-editing/out-of-scope; non-parametric 'memory override' substitute",
+    "8. Cost & quality ledger: per-turn extra LLM calls, retrieval latency, prompt-token inflation vs token/latency savings; negative results (model-editing forgetting, summary drift, function-call flakiness on small models)",
+    "9. Proposed 'extra-layer' memory subsystem for a local model: write path (extract->note->link->decay-tag), maintenance path (reflect/consolidate/prune on schedule), read path (salience-scored retrieval + spreading activation -> prompt budget)",
+    "10. Open questions, evaluation (LongBench/∞-Bench/LoCoMo-style multi-session), and cross-links to OS paging, Jaynes/Bayesian surprise, and Cognos"
+  ],
+  "metaphors_or_framings": [
+    "Context window = RAM, vector/graph store = disk, the memory manager = the OS pager issuing page-faults (MemGPT made literal).",
+    "A four-tier human-memory stack — working (current turn), episodic (timestamped events), semantic (consolidated facts/beliefs), procedural (learned how-to) — bolted onto a frozen brain that cannot itself learn.",
+    "Sleep consolidation: a scheduled offline pass (reflection / recursive summary / Mem0 reconcile) that replays the day's episodes and promotes durable facts up the tier stack — learning without weight updates.",
+    "Forgetting as a feature, not a bug: Ebbinghaus decay + reinforcement keeps the working set small and relevant, the same way OS evicts cold pages.",
+    "Bayesian surprise as the segmentation clock (EM-LLM): the model 'notices' an event boundary exactly where its predictions break — a Jaynes/free-energy framing of when to write a new episodic memory.",
+    "Zettelkasten brain (A-MEM): memory as a growing linked note-graph that re-contextualizes itself, vs a write-once flat log.",
+    "Memory override instead of brain surgery: a high-salience, no-decay retrieved record replaces a ROME/MEMIT weight edit — fixing a fact without cutting into the (frozen) weights."
+  ],
+  "cross_links": [
+    "OS paging / virtual memory: MemGPT's core/recall/archival tiers and 'memory pressure' flushes are literal OS page-fault analogues — the central cross-link for a working/episodic/semantic pager.",
+    "Cognos memory subsystem: working_memory, episodic vs semantic stores, memory_consolidate, decay_memories, spaced_review, spreading_activation, memory_connect/traverse_knowledge_graph map 1:1 onto these techniques.",
+    "Bayesian surprise / Jaynes / free-energy: EM-LLM segments events at negative-log-likelihood spikes — event boundaries as maximum-surprise points; importance scoring is a salience prior.",
+    "RAG / retrieval area: all read paths are retrieval; memory is RAG over self-generated, decaying, salience-ranked records rather than a static corpus.",
+    "Compilers / procedural memory: 'compiled procedures' (recorded successful action sequences) are the procedural-memory tier — record_procedure/recall_procedure as no-retrain skill acquisition.",
+    "Multi-agent blackboard: shared/broadcast memory across agents is the same store read by multiple frozen models — ties to team-memory and blackboard coordination."
+  ],
+  "open_questions": [
+    "What is the right per-turn LLM-call budget for memory writes (extract/link/reflect) on a SMALL local model before latency kills interactivity — can the write path run async/background between turns?",
+    "How well do small local models (7B-14B) emit reliable memory function-calls / clean fact extraction (the MemGPT/Mem0 dependency) vs frontier models — where does flakiness force a more rule-based write path?",
+    "How to tune decay vs importance so rare-but-critical facts survive Ebbinghaus forgetting (the salience-vs-recency tension Park and MemoryBank each only half-solve)?",
+    "Does episodic segmentation (EM-LLM) need logit/KV access, and is that feasible for a wrapper around a locally-served open model vs an API-only black box?",
+    "Consolidation drift: how many recursive-summary / reflection folds before lossy compounding corrupts the running state, and how to detect it?",
+    "Conflict resolution at scale: when add/update/delete (Mem0) faces contradictory user statements over time, what policy avoids both silent overwrite and unbounded contradiction accumulation?",
+    "Evaluation: which benchmark (LongBench, ∞-Bench, LoCoMo multi-session) actually measures 'smarter via memory' rather than just long-context retrieval, for a local-hardware budget?",
+    "Is any weight-level edit ever worth the catastrophic-forgetting risk on a frozen local model, or is a non-parametric memory override strictly dominant for this goal?"
+  ]
+}

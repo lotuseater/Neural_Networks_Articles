@@ -1,0 +1,297 @@
+{
+  "key": "context_management",
+  "title": "Context-Window Management",
+  "area": "Context-Window Management (the \"MMU for the prompt\": page in the working set, compress/evict the rest)",
+  "summary": "For a frozen local LLM, the context window is the scarce, expensive resource (attention is quadratic in length, and quality is non-uniform across positions). The \"extra layer\" here is a Memory-Management Unit (MMU) wrapped around the model that, per turn, decides what to page INTO the limited context (the working set), what to COMPRESS, and what to EVICT to slower tiers (RAG store / disk / summaries). Two compression families exist: hard/text compression (LLMLingua, Selective Context, RECOMP) that needs no model access and is fully local-friendly, and soft/embedding compression (Gist, ICAE, AutoCompressors) that is more powerful but requires trained adapters. Cheapest wins that need zero training and run today on consumer hardware: (1) reorder retrieved chunks to put salient material at the head/tail to dodge \"lost in the middle\"; (2) drop low-self-information tokens (Selective Context / LLMLingua) for 2-5x token savings; (3) KV-cache eviction (StreamingLLM sinks, H2O, SnapKV) to bound memory and enable long inputs without retraining. The honest ceiling: hard compression risks dropping load-bearing detail at high ratios, soft methods need weights you may not be able to train locally, and long-context LLMs still beat RAG on quality when you can afford the tokens.",
+  "techniques": [
+    {
+      "name": "LLMLingua / LongLLMLingua (coarse-to-fine perplexity-based prompt compression)",
+      "what": "A small LM (GPT2-small/LLaMA-7B) scores token perplexity and iteratively drops low-information tokens under a budget controller; LongLLMLingua adds question-aware document reranking + budget allocation for RAG.",
+      "when_it_helps": "Long RAG/few-shot prompts with redundancy; when you want 2-20x token reduction and lower latency/cost without touching base weights.",
+      "augmentation_idea": "Run a tiny local scorer model (or reuse the target model in a forward-only pass) as a 'compression pre-filter' stage between the retriever and the frozen LLM: it strips the prompt to a token budget before the expensive model ever sees it. LongLLMLingua's document-reordering doubles as the lost-in-the-middle fix.",
+      "cost": "Adds one forward pass over the prompt by a small LM (cheap, CPU/low-VRAM feasible). Net latency usually DROPS because the big model processes far fewer tokens. Iterative token-level pass is the main overhead.",
+      "quality": "LongLLMLingua reported +21.4% on NaturalQuestions with ~4x fewer tokens on GPT-3.5. Limit: aggressive ratios (>5-10x) drop exact entities/numbers; perplexity is unidirectional and not aligned to the compression objective (the gap LLMLingua-2 targets).",
+      "sources": [
+        {
+          "title": "LLMLingua (EMNLP'23)",
+          "url": "https://arxiv.org/abs/2310.05736"
+        },
+        {
+          "title": "LongLLMLingua (ACL'24)",
+          "url": "https://arxiv.org/abs/2310.06839"
+        },
+        {
+          "title": "microsoft/LLMLingua repo",
+          "url": "https://github.com/microsoft/LLMLingua"
+        }
+      ]
+    },
+    {
+      "name": "LLMLingua-2 (task-agnostic compression via data distillation + token classification)",
+      "what": "Distills GPT-4 'keep/drop' labels into a small bidirectional encoder (XLM-RoBERTa/mBERT) that classifies each token as retain/discard; bidirectional context and an objective aligned to compression beat raw perplexity.",
+      "when_it_helps": "Task-agnostic compression where you want a fast, faithful, deterministic compressor and have a small encoder you can run locally.",
+      "augmentation_idea": "Ship the distilled XLM-RoBERTa compressor as the always-on MMU 'compactor' layer: it is encoder-only, runs on CPU, and gives 2-5x compression at up to 2.9x lower end-to-end latency, with better faithfulness (fewer dropped entities) than LLMLingua-1.",
+      "cost": "One BERT-sized encoder pass (very cheap, CPU-friendly). 2.9x end-to-end latency reduction reported at 2-5x compression.",
+      "quality": "More faithful than entropy-based methods because the objective is learned and bidirectional. Limit: trained on MeetingBank-style data; domain shift (code, math) can hurt; still extractive so it cannot rephrase to save more.",
+      "sources": [
+        {
+          "title": "LLMLingua-2 (Findings ACL'24)",
+          "url": "https://arxiv.org/abs/2403.12968"
+        }
+      ]
+    },
+    {
+      "name": "Selective Context (self-information pruning, no external model)",
+      "what": "Computes self-information (negative log-prob) per lexical unit; groups tokens into phrases via spaCy dependency parsing; deletes low-information units below a threshold.",
+      "when_it_helps": "Zero-dependency local compression when you just want to shrink a redundant prompt and have any LM to score with.",
+      "augmentation_idea": "Use the frozen local model itself as the self-information scorer (one forward pass), so the MMU needs NO extra model at all - a pure software 'eviction by surprise' layer over the prompt.",
+      "cost": "One forward pass to get token log-probs + light spaCy parse. ~50% compression with minimal QA degradation reported.",
+      "quality": "Good at removing genuine redundancy; limit: high-perplexity != always-important (rare-but-irrelevant tokens kept, common-but-critical tokens like 'not' dropped); coherence can break without the phrase-grouping guard.",
+      "sources": [
+        {
+          "title": "Selective Context (ACL'23)",
+          "url": "https://aclanthology.org/2023.emnlp-main.825/"
+        },
+        {
+          "title": "Prompt Compression Survey (2024)",
+          "url": "https://arxiv.org/html/2410.12388v2"
+        }
+      ]
+    },
+    {
+      "name": "Gist Tokens (soft-prompt compression via attention masking)",
+      "what": "Trains a model so a fixed prompt is compressed into a few 'gist' KV vectors by modifying the attention mask (later tokens cannot see the original prompt, forcing compression into the gist prefix); gist KV is cached and reused.",
+      "when_it_helps": "A repeated, fixed system prompt / instruction / persona you want to amortize: compress once, reuse the cached gist forever.",
+      "augmentation_idea": "Build a 'gist cache' layer that stores compressed KV for stable, reused context (system prompt, tool schemas, project conventions) so the frozen model never re-encodes them. Caveat: vanilla gisting needs a finetune; for a truly frozen model, approximate with prefix-KV reuse instead.",
+      "cost": "Training is ~free over normal instruction tuning, but it IS a (light) finetune - so not strictly weight-frozen. Inference: up to 26x prompt compression, ~40% FLOP reduction, KV storage savings.",
+      "quality": "Minimal output-quality loss at high compression for the gisted prompt. Limit: requires modifying/finetuning the model; compresses the FIXED prompt, not arbitrary user content.",
+      "sources": [
+        {
+          "title": "Learning to Compress Prompts with Gist Tokens (NeurIPS'23)",
+          "url": "https://arxiv.org/abs/2304.08467"
+        }
+      ]
+    },
+    {
+      "name": "In-Context Autoencoder (ICAE)",
+      "what": "A LoRA-light encoder (adds ~1% params) compresses a long context into a few 'memory slots' (soft embeddings) the frozen LLM conditions on; pretrained with autoencoding + LM objectives, then instruction-tuned.",
+      "when_it_helps": "Compressing arbitrary long context (not just a fixed prompt) into dense soft memory for 4x+ context reduction with latency/VRAM wins.",
+      "augmentation_idea": "Train only the small ICAE adapter (base model stays frozen) as a pluggable 'context compactor' producing memory slots; the MMU pages in slots instead of raw text. This is the closest soft-method to the 'frozen base + extra layer' brief.",
+      "cost": "~1% extra params to train (LoRA-scale, feasible on consumer GPU). Inference: 4x context compression -> lower latency and GPU memory.",
+      "quality": "Reconstructs/answers well at 4x; limit: it is a learned adapter (needs training data + a GPU pass), and very high compression loses fine detail; soft slots are opaque/non-inspectable vs. text.",
+      "sources": [
+        {
+          "title": "In-context Autoencoder for Context Compression (ICLR'24)",
+          "url": "https://arxiv.org/abs/2307.06945"
+        },
+        {
+          "title": "getao/icae repo",
+          "url": "https://github.com/getao/icae"
+        }
+      ]
+    },
+    {
+      "name": "StreamingLLM (attention sinks for infinite-length inputs)",
+      "what": "Keeps the KV of the first ~4 tokens ('attention sinks' that soak up excess attention mass) plus a sliding window of recent tokens, discarding the middle - enabling stable generation over millions of tokens with a finite window, no finetuning.",
+      "when_it_helps": "Streaming / very long inputs / long chats where you need bounded memory and stable perplexity without retraining or recomputing.",
+      "augmentation_idea": "Implement the MMU's eviction policy as 'keep sinks + recent window, page out the middle to a RAG tier.' Pair it with a retriever so evicted middle content is recoverable on demand instead of lost.",
+      "cost": "Near-zero overhead; up to 22.2x speedup vs sliding-window recompute. Bounded KV = constant memory.",
+      "quality": "Stable LM over 4M+ tokens. HONEST LIMIT: it does NOT extend the model's effective context - middle tokens are gone, so it cannot answer questions about evicted content (it is a streaming/perplexity fix, not a comprehension extender). That gap is exactly why you bolt on retrieval.",
+      "sources": [
+        {
+          "title": "Efficient Streaming Language Models with Attention Sinks (ICLR'24)",
+          "url": "https://arxiv.org/abs/2309.17453"
+        },
+        {
+          "title": "mit-han-lab/streaming-llm repo",
+          "url": "https://github.com/mit-han-lab/streaming-llm"
+        }
+      ]
+    },
+    {
+      "name": "H2O (Heavy-Hitter Oracle KV eviction)",
+      "what": "Observes that a small set of 'heavy-hitter' tokens dominate attention; evicts the rest, keeping a dynamic balance of heavy-hitters + recent tokens (framed as a submodular eviction problem).",
+      "when_it_helps": "Decode-time memory pressure on long generations; bounding KV cache to ~20% with little accuracy loss raises throughput/batch size on consumer GPUs.",
+      "augmentation_idea": "Use heavy-hitter scores as the MMU's 'importance' signal for which past tokens stay resident in the working set vs. get evicted to the summary/RAG tier - importance scoring as a first-class layer.",
+      "cost": "Eviction logic only; up to 29x throughput vs some baselines, ~1.9x lower latency. ~20% KV retained.",
+      "quality": "Up to 20x KV reduction with minimal accuracy drop reported. Limit: importance is estimated greedily from attention; can mis-evict tokens that matter only later; benefits are largest under memory pressure.",
+      "sources": [
+        {
+          "title": "H2O: Heavy-Hitter Oracle (NeurIPS'23)",
+          "url": "https://arxiv.org/abs/2306.14048"
+        }
+      ]
+    },
+    {
+      "name": "SnapKV / PyramidKV (prompt-time KV compression)",
+      "what": "SnapKV uses an end-of-prompt 'observation window' to predict which prompt KV positions each head will attend to during generation, then snapshots only those (clustered) positions; PyramidKV allocates more KV budget to lower layers, less to higher, in a pyramid.",
+      "when_it_helps": "Long-PROMPT, short-answer workloads (RAG QA, long-doc summarization) where you can compress the prompt KV before decoding starts.",
+      "augmentation_idea": "Make 'KV working-set selection' an MMU layer that runs once after prompt ingestion: keep only attention-predicted KV, evict the rest - 8.2x memory and 3.6x speed at 16K with no finetuning. Layer-wise pyramid budgeting = per-tier eviction granularity.",
+      "cost": "One observation-window pass; fine-tuning-free. SnapKV: 3.6x gen speed, 8.2x memory at 16K.",
+      "quality": "SnapKV near-lossless on long-prompt tasks; PyramidKV ~62.6 vs Full 65.0 in one comparison (SnapKV 57.3 there). Limit: tuned for long-prompt/short-output; multi-turn or long-generation patterns can degrade as the predicted working set drifts.",
+      "sources": [
+        {
+          "title": "SnapKV (NeurIPS'24)",
+          "url": "https://arxiv.org/abs/2404.14469"
+        },
+        {
+          "title": "PyramidKV",
+          "url": "https://arxiv.org/html/2406.02069v1"
+        }
+      ]
+    },
+    {
+      "name": "RECOMP (retrieve-compress-prepend for RAG)",
+      "what": "Compresses retrieved docs into textual summaries BEFORE augmentation: an extractive compressor (dual-encoder ranks sentences by query similarity) and/or an abstractive compressor (encoder-decoder summarizes across docs); includes selective augmentation (skip retrieval when unhelpful).",
+      "when_it_helps": "RAG where retrieved chunks are long/noisy; you want to hand the frozen LLM 5-10% of the tokens and let the small compressor do the 'find the relevant bit' work.",
+      "augmentation_idea": "Insert a query-conditioned compressor between retriever and model as the MMU 'page-in filter'; the extractive variant is tiny and local-friendly. Its selective-augmentation gate is a cheap router (skip context entirely when it would only add noise).",
+      "cost": "Small dual-encoder (extractive) or seq2seq (abstractive) pass; extractive is cheap/CPU-feasible. Compresses to 5-10% of tokens.",
+      "quality": "<=10% relative drop at 5-10% token budget on QA. Limit: abstractive summarizer can hallucinate/omit; extractive can miss multi-hop info that needs synthesis across sentences.",
+      "sources": [
+        {
+          "title": "RECOMP (ICLR'24)",
+          "url": "https://arxiv.org/abs/2310.04408"
+        }
+      ]
+    },
+    {
+      "name": "Document reordering for 'lost in the middle' (position-bias mitigation)",
+      "what": "Empirical fact: LLMs use info at the START and END of context far better than the MIDDLE (U-shaped accuracy). Fix: reorder retrieved chunks so highest-relevance go to head and tail, least-relevant in the middle.",
+      "when_it_helps": "Any multi-chunk RAG with >~10 retrieved passages; nearly free and applies to any frozen model.",
+      "augmentation_idea": "Make 'context packing/ordering' an explicit MMU step: rank by retriever score, then interleave so top items sit at the two extrema. Pure software, zero model cost, works on any local model (LangChain LongContextReorder implements it).",
+      "cost": "A sort/interleave - effectively free.",
+      "quality": "Consistent gains when retrieval sets are large; negligible for small sets. Limit: it papers over the bias, doesn't fix it; for single-fact tasks it helps little. Calibration methods (Found-in-the-Middle) attack the attention bias more directly.",
+      "sources": [
+        {
+          "title": "Lost in the Middle (TACL 2024)",
+          "url": "https://arxiv.org/abs/2307.03172"
+        },
+        {
+          "title": "LangChain LongContextReorder",
+          "url": "https://python.langchain.com/v0.2/docs/how_to/long_context_reorder/"
+        },
+        {
+          "title": "Found in the Middle (calibration)",
+          "url": "https://arxiv.org/pdf/2406.16008"
+        }
+      ]
+    },
+    {
+      "name": "MemGPT (LLM-as-OS: virtual context paging)",
+      "what": "Treats the context window as 'main memory' and a vector/archival DB as 'disk'; the LLM calls functions to page data in/out between main context and external context, with self-directed memory edits, hierarchical tiers, and interrupts.",
+      "when_it_helps": "Long multi-session agents/chat and document analysis far exceeding the window; gives the appearance of unbounded memory over a frozen model.",
+      "augmentation_idea": "This IS the MMU framing: build a paging controller that owns a fixed token budget, decides what's resident, summarizes/evicts to archival store, and pages relevant memories back in on a page-fault (retrieval miss). The frozen LLM only ever sees the resident working set.",
+      "cost": "Extra LLM calls for memory management (function-calling overhead) + a vector store. The control loop adds latency/tokens; the paged model stays small.",
+      "quality": "Enables tasks impossible within the raw window (multi-session recall, long-doc QA). Limit: function-calling reliability on small local models is the weak point; bad eviction decisions lose info irrecoverably; control overhead can dominate on short tasks.",
+      "sources": [
+        {
+          "title": "MemGPT: Towards LLMs as Operating Systems",
+          "url": "https://arxiv.org/abs/2310.08560"
+        }
+      ]
+    },
+    {
+      "name": "Context distillation (offline: bake a prompt into behavior)",
+      "what": "Train a student to match the output distribution (min KL) of the model WITH a prompt, then drop the prompt - the behavior is internalized. On-Policy Context Distillation refines this on the student's own trajectories.",
+      "when_it_helps": "A large, STABLE context (long system prompt, persona, policy, reference doc) reused across many requests - amortize it into a small adapter so it never costs context tokens.",
+      "augmentation_idea": "For frozen-base purity, distill the fixed context into a small LoRA adapter (base weights untouched) rather than the base; the MMU then loads that adapter instead of paging the text. Best for the 'always-present' slice of context, not per-request user data.",
+      "cost": "An offline training pass (one-time, per stable context). At inference: pure savings (the distilled context costs zero tokens).",
+      "quality": "Recovers prompted behavior without the prompt (Anthropic used it for alignment/HHH). Limit: it is training (not zero-touch), only worthwhile for reused context, and can't capture per-request dynamic info; risk of imperfect behavior transfer.",
+      "sources": [
+        {
+          "title": "On-Policy Context Distillation (2026)",
+          "url": "https://arxiv.org/abs/2602.12275"
+        },
+        {
+          "title": "Anthropic - A General Language Assistant (Askell 2021)",
+          "url": "https://arxiv.org/abs/2112.00861"
+        }
+      ]
+    },
+    {
+      "name": "Retrieval vs long-context + Self-Route hybrid (the page-in/keep-resident decision)",
+      "what": "Comprehensive study: long-context LLMs beat RAG on quality WHEN you can afford the tokens, but RAG is far cheaper; Self-Route routes each query to RAG or full long-context via the model's own self-reflection, recovering most LC quality at much lower cost.",
+      "when_it_helps": "Deciding, per query, whether the MMU should compress+retrieve (cheap) or page in the full long context (expensive but higher quality).",
+      "augmentation_idea": "Add a Self-Route gate as the MMU's top-level policy: cheap path = retrieve+compress into the window; if the model signals 'insufficient context', escalate to a fuller page-in. Token-budget-aware routing is the OS scheduler for the context.",
+      "cost": "One extra self-reflection call to route; saves big-model tokens on the majority of easy queries.",
+      "quality": "Self-Route ~matches long-context quality at a fraction of cost. Limit on local hardware: small models often LACK a usable long context AND have weak self-reflection, so the router itself is unreliable - validate the gate before trusting it.",
+      "sources": [
+        {
+          "title": "RAG or Long-Context LLMs? Study + Self-Route (EMNLP'24)",
+          "url": "https://arxiv.org/abs/2407.16833"
+        }
+      ]
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "Prompt Compression for LLMs: A Survey (2024)",
+      "url": "https://arxiv.org/html/2410.12388v2",
+      "why": "Single best map of the hard- vs soft-compression landscape (LLMLingua family, Selective Context, Gist, ICAE, AutoCompressors); use it to structure the doc and cite cost/quality tradeoffs."
+    },
+    {
+      "title": "LongLLMLingua (ACL'24)",
+      "url": "https://arxiv.org/abs/2310.06839",
+      "why": "Canonical, local-friendly hard-compression method with concrete RAG numbers (+21.4%, ~4x fewer tokens) AND a built-in lost-in-the-middle reranking - the flagship 'compress the rest' layer."
+    },
+    {
+      "title": "MemGPT: Towards LLMs as Operating Systems",
+      "url": "https://arxiv.org/abs/2310.08560",
+      "why": "The explicit OS/virtual-memory paging analogy that frames the whole 'MMU for the context window' angle (main vs external context, page in/out)."
+    },
+    {
+      "title": "Efficient Streaming Language Models with Attention Sinks (ICLR'24)",
+      "url": "https://arxiv.org/abs/2309.17453",
+      "why": "The cleanest, finetuning-free eviction policy (sinks + recent window) with a precise, honest statement of what eviction does and does NOT recover."
+    },
+    {
+      "title": "Lost in the Middle (TACL 2024)",
+      "url": "https://arxiv.org/abs/2307.03172",
+      "why": "The empirical position-effect that justifies context packing/ordering as a free MMU layer; pairs with LangChain LongContextReorder for the practical fix."
+    },
+    {
+      "title": "In-context Autoencoder / ICAE (ICLR'24)",
+      "url": "https://arxiv.org/abs/2307.06945",
+      "why": "Best representative of the soft-compression 'extra adapter on a frozen base' idea (~1% params, 4x), the closest match to the brief's frozen-model constraint."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. Framing: the context window as managed memory - an MMU layer over a frozen model (working set, compress, evict; map to OS paging / MemGPT)",
+    "2. The problem quantified: quadratic attention cost + non-uniform usage (lost-in-the-middle U-curve) = why naive long context is wasteful",
+    "3. Hard / text compression (zero base-weight change): Selective Context, LLMLingua, LongLLMLingua, LLMLingua-2 - mechanisms, ratios, latency, faithfulness limits",
+    "4. RAG-side compression & gating: RECOMP (extractive/abstractive), selective augmentation, Self-Route routing",
+    "5. Soft / embedding compression (needs an adapter, base frozen): Gist tokens, ICAE, AutoCompressors - power vs trainability tradeoff",
+    "6. KV-cache as the working set: eviction policies (StreamingLLM sinks, H2O heavy-hitters, SnapKV/PyramidKV) - importance/recency scoring, prompt-time vs decode-time",
+    "7. Position management: lost-in-the-middle, document reordering, attention calibration",
+    "8. Offline amortization: context distillation into a LoRA for the stable always-present slice",
+    "9. Reference architecture: the context MMU - page-in filter (retrieve+compress) -> packer/orderer -> resident working set -> evictor (sinks/heavy-hitters/summary tier) -> page-fault retrieval; per-query Self-Route scheduler",
+    "10. Cost/quality table + honest negative results + what actually runs on consumer hardware today",
+    "11. Cross-links to context-reducer-lab and OS virtual-memory analogy"
+  ],
+  "metaphors_or_framings": [
+    "Context window = physical RAM; RAG/vector store = disk; the MMU pages the working set in and evicts the cold rest (MemGPT made this literal).",
+    "Compression ratio is the page-compression of a zswap/zram tier: keep cold-but-maybe-needed context as compressed summaries instead of evicting outright.",
+    "Attention sinks = the always-pinned kernel pages that must stay resident or the system destabilizes (StreamingLLM).",
+    "Heavy-hitter / SnapKV scoring = an LRU/LFU page-replacement policy, but keyed on attention mass (importance) and recency instead of access time.",
+    "Lost-in-the-middle = a cache with fast head/tail and a slow middle; context packing is cache-aware data placement (hot data at the fast extrema).",
+    "Self-Route = the OS scheduler deciding cheap path (compressed/retrieved) vs expensive path (full page-in) per request.",
+    "Context distillation = compiling a hot, reused prompt into the binary (weights/LoRA) so it no longer pays interpreter (context) cost at runtime."
+  ],
+  "open_questions": [
+    "Which methods are TRULY zero-training and run on CPU/low-VRAM (Selective Context, LLMLingua-2 encoder, reordering, StreamingLLM) vs require a finetune/adapter (Gist, ICAE, context distillation)? The frozen-base constraint cuts the candidate list sharply.",
+    "Can the frozen target model itself serve as the compression scorer (self-information) to avoid shipping any extra model, and what is the real latency of that extra forward pass on consumer hardware?",
+    "Do KV-eviction methods (H2O/SnapKV) compose with text compression, or is there double-counting / destructive interference when both prune the same signal?",
+    "How reliable are the 'router' and 'memory-management function call' control loops (Self-Route, MemGPT) on SMALL local models, given their weaker self-reflection and tool-calling? This may be the binding constraint.",
+    "What is the measured information loss of high-ratio compression on entity/number/negation-heavy tasks (the failure mode of perplexity pruning), and how to detect it cheaply before it hits the answer?",
+    "Is an explicit compressed 'summary tier' (recursive summarization of evicted middle) better than hard eviction for recoverability, and at what token/latency cost?"
+  ],
+  "cross_links": [
+    "OS virtual memory / paging: MemGPT's main-vs-external context, page-faults, eviction = direct analog; the MMU framing inherits LRU/LFU/working-set theory.",
+    "context-reducer-lab: prompt compression (LLMLingua/Selective Context) and RAG compression (RECOMP) are the reducer primitives; this area supplies the policy layer (when/what to reduce).",
+    "Retrieval / RAG area: page-in is retrieval; compression sits between retriever and model; Self-Route is the retrieve-vs-keep-resident decision.",
+    "KV-cache / inference-efficiency area: H2O, SnapKV, StreamingLLM are the memory-layer mechanisms that the context MMU schedules.",
+    "Compilers: context distillation = ahead-of-time compilation of a reused prompt into weights, dropping runtime interpreter (context) cost.",
+    "Jaynes / max-entropy + importance scoring: self-information and heavy-hitter attention mass are the 'importance priors' the evictor uses - a principled scoring layer.",
+    "Cognos / agent-memory: MemGPT-style hierarchical memory is the long-horizon agent-memory substrate that this MMU manages."
+  ]
+}

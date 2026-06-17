@@ -1,0 +1,218 @@
+{
+  "key": "prompt_program_optimization",
+  "title": "Automatic Prompt / Program Optimization",
+  "area": "Automatic Prompt / Program Optimization (offline \"compiler\" for a frozen local LLM)",
+  "summary": "This area treats the prompt-program (instructions + few-shot demos + control flow), not the weights, as the optimization surface, so it is a perfect fit for making a frozen local LLM smarter with zero retraining. The strongest framing is a profile-guided \"compiler\" (DSPy-style): you write the task declaratively, then an OFFLINE search loop -- bootstrapping demonstrations, proposing/mutating instructions, and scoring against a small dev set with a metric -- compiles a prompt-program specialized to YOUR specific local model and task. Costs split cleanly into an expensive one-time offline COMPILE (many scored LLM rollouts) and a near-free ONLINE inference where the optimized program just runs, often with NO extra latency vs the baseline prompt. Quality gains are real and large on narrow tasks (OPRO +8% GSM8K / up to +50% on BBH tasks; EvoPrompt up to +25% vs human prompts; DSPy/MIPRO multi-point gains), but the literature is honest about overfitting to the dev set/metric, brittleness across models, sensitivity to demo count, and instability of \"textual gradient\" signals -- so a held-out validation split and robustness checks are mandatory.",
+  "techniques": [
+    {
+      "name": "DSPy + teleprompters (BootstrapFewShot, MIPROv2, COPRO)",
+      "what": "A declarative framework: you write Signatures + Modules (program), and a 'teleprompter'/optimizer compiles the actual prompts (instructions + demos) against a metric -- 'programming, not prompting'.",
+      "when_it_helps": "Multi-stage pipelines (RAG, multi-hop, agents) where hand-tuning every sub-prompt is intractable; when you have a metric and a small dev set.",
+      "quality": "Large gains reported (multi-point to tens of points) by jointly optimizing instructions+demos via Bayesian search in MIPROv2; BootstrapFewShot alone often gets most of the lift cheaply. Limits: overfits small dev sets, gains shrink on already-strong base prompts, and optima are model-specific (recompile per local model).",
+      "cost": "Offline compile is the cost: BootstrapFewShot is cheap (a few rollouts per demo candidate); MIPROv2 is pricier (instruction proposal + Bayesian trials = dozens-to-hundreds of scored runs). Online: ZERO extra latency -- the compiled prompt is just a longer static prompt (few-shot demos add prefill tokens only).",
+      "augmentation_idea": "Ship a thin DSPy-style compiler layer wrapping the frozen local model: per task, run BootstrapFewShot first (cheap), escalate to MIPROv2 only if dev score plateaus; cache the compiled instruction+demo set to disk keyed by (model-hash, task-id) so online inference loads a profile-optimized prompt with no runtime search.",
+      "sources": [
+        {
+          "title": "DSPy: Compiling Declarative LM Calls into Self-Improving Pipelines (arXiv:2310.03714)",
+          "url": "https://arxiv.org/abs/2310.03714"
+        },
+        {
+          "title": "MIPROv2 optimizer docs",
+          "url": "https://dspy.ai/api/optimizers/MIPROv2/"
+        }
+      ]
+    },
+    {
+      "name": "OPRO (LLMs as Optimizers)",
+      "what": "Optimization-by-Prompting: an optimizer-LLM is fed a meta-prompt listing prior (instruction, score) pairs and asked to propose a better instruction; iterate, keeping a trajectory of the best so far.",
+      "when_it_helps": "Single-instruction tasks with a clean scalar metric (classification, math word problems, BBH-style tasks); when you can afford a few dozen scored iterations offline.",
+      "quality": "Best prompts beat human-designed by up to +8% on GSM8K and up to +50% on some Big-Bench Hard tasks. Limits: needs a reasonably capable optimizer-LLM (a weak local model may propose poor edits -- consider a stronger model just for the offline optimize step), sensitive to meta-prompt format, and can overfit the scoring set.",
+      "cost": "Offline only: ~tens to ~hundred iterations x (1 generation + N dev evals). Online: zero extra cost -- you deploy one short optimized instruction string.",
+      "augmentation_idea": "Run OPRO offline once per task using the SAME frozen local model as both optimizer and scorer (or borrow a bigger model only for the proposal step); persist the winning instruction. Cheap because the final artifact is a single short instruction with no runtime overhead.",
+      "sources": [
+        {
+          "title": "Large Language Models as Optimizers (arXiv:2309.03409)",
+          "url": "https://arxiv.org/abs/2309.03409"
+        },
+        {
+          "title": "google-deepmind/opro code",
+          "url": "https://github.com/google-deepmind/opro"
+        }
+      ]
+    },
+    {
+      "name": "APE (Automatic Prompt Engineer)",
+      "what": "LLM proposes a pool of candidate instructions (via instruction-induction / forward generation from examples), scores each by execution accuracy on a dev set, selects the best, optionally resamples around winners (Monte-Carlo search).",
+      "when_it_helps": "Cold-start instruction discovery for a new task with only input/output examples and a metric; also for steering (truthfulness/informativeness).",
+      "quality": "Matches/exceeds human-level instructions on 24/24 instruction-induction tasks; famously discovered the 'Let's work this out step by step to be sure we have the right answer' zero-shot CoT instruction. Limits: scoring many candidates is the cost driver; gains depend on candidate diversity and dev-set representativeness.",
+      "cost": "Offline: propose K candidates x score on dev set (+ optional resample rounds). Online: zero -- deploy one instruction.",
+      "augmentation_idea": "Offline APE pass that induces an instruction from a handful of labeled examples for the local model, scores via execution-accuracy, and stores the winner; pairs naturally with the compiler-profile cache keyed to the model+task.",
+      "sources": [
+        {
+          "title": "Large Language Models Are Human-Level Prompt Engineers (arXiv:2211.01910)",
+          "url": "https://arxiv.org/abs/2211.01910"
+        }
+      ]
+    },
+    {
+      "name": "TextGrad (textual gradients / backprop-through-text)",
+      "what": "Builds a computation graph of text variables connected by LLM calls; an LLM produces natural-language 'feedback' that acts as a gradient, which is backpropagated to edit upstream text variables (prompts, solutions, code) -- PyTorch-style API.",
+      "when_it_helps": "Optimizing ANY text variable in a compound system (prompt, intermediate solution, code, even molecules) where a downstream loss/critique can be expressed in language; refining individual components of a multi-step pipeline.",
+      "quality": "Strong, general gains across QA, coding, problem-solving (published in Nature). Limits: textual 'gradients' are noisy/non-stationary, can oscillate or regress without a validation guard; each backward pass is extra LLM calls; quality of feedback hinges on the critic model's capability.",
+      "cost": "Offline (or semi-online): each optimization step = forward LLM calls + backward 'gradient' LLM calls; multiple epochs. Heaviest of the prompt-opt family per step. Online: if used to pre-optimize a prompt, zero runtime cost; if used at test-time to refine each answer, adds several LLM calls of latency.",
+      "augmentation_idea": "Use TextGrad OFFLINE as the optimizer engine to refine the local model's per-stage instructions against a dev metric (a stronger model can play the critic to give better gradients), then freeze the result; avoid the test-time-per-query variant on consumer hardware where latency matters.",
+      "sources": [
+        {
+          "title": "TextGrad: Automatic 'Differentiation' via Text (arXiv:2406.07496)",
+          "url": "https://arxiv.org/abs/2406.07496"
+        }
+      ]
+    },
+    {
+      "name": "ProTeGi (gradient-descent + beam search prompt opt)",
+      "what": "Forms natural-language 'gradients' from minibatch errors that criticize the current prompt, edits the prompt in the opposite semantic direction, and uses beam search + bandit (best-arm) selection to allocate evaluations efficiently.",
+      "when_it_helps": "Classification-style tasks with labeled minibatches; when you want a sample-efficient discrete optimizer that won't waste evals scoring weak candidates.",
+      "quality": "Outperforms prior prompt-edit baselines (MC search, RL editors) on several NLP tasks; the bandit selection is the key efficiency win. Limits: needs labeled data + a metric; still an offline search budget; edits can overfit the minibatch distribution.",
+      "cost": "Offline: beam_width x depth candidate prompts, each evaluated on bandit-selected minibatches (cheaper than full-set scoring). Online: zero.",
+      "augmentation_idea": "Adopt ProTeGi's bandit/beam evaluation scheduler INSIDE the local-model compiler to cut the number of dev-set scorings (the main offline cost) while searching instruction edits -- a direct profile-guided-optimization analogue (sample where the signal is).",
+      "sources": [
+        {
+          "title": "Automatic Prompt Optimization with 'Gradient Descent' and Beam Search (arXiv:2305.03495)",
+          "url": "https://arxiv.org/abs/2305.03495"
+        }
+      ]
+    },
+    {
+      "name": "EvoPrompt (evolutionary prompt optimization)",
+      "what": "Maintains a population of prompts and evolves them with LLM-driven genetic operators (mutation + crossover over natural-language prompts, GA or DE variants), selecting by dev-set fitness -- no gradients, no parameters.",
+      "when_it_helps": "When the search landscape is rugged/multimodal and a population beats greedy hill-climbing; works for both understanding and generation tasks, open- and closed-source models.",
+      "quality": "Up to +25% over human-engineered prompts and +14% over prior auto methods across 9 datasets. Limits: population x generations = many evaluations (more total LLM calls than greedy OPRO/APE); risk of converging on dev-overfit prompts; needs good initial population diversity.",
+      "cost": "Offline: pop_size x generations dev-set evaluations (the most eval-hungry of the family). Online: zero -- deploy the best evolved prompt.",
+      "augmentation_idea": "Use EvoPrompt offline as the 'explore' mode of the compiler when greedy optimizers plateau; seed the initial population with APE/OPRO outputs so evolution refines rather than searches from scratch, keeping the eval budget bounded.",
+      "sources": [
+        {
+          "title": "EvoPrompt: Connecting LLMs with Evolutionary Algorithms (arXiv:2309.08532)",
+          "url": "https://arxiv.org/abs/2309.08532"
+        }
+      ]
+    },
+    {
+      "name": "Auto-CoT (automatic CoT demonstration construction)",
+      "what": "Automatically builds chain-of-thought few-shot demos by clustering the question pool for DIVERSITY, then using zero-shot 'Let's think step by step' to generate a reasoning chain per cluster representative.",
+      "when_it_helps": "Reasoning tasks (math/commonsense) where you want CoT exemplars without hand-writing them; diversity sampling guards against demos that share the same mistake.",
+      "quality": "Matches or beats manual-CoT on 10 reasoning benchmarks with GPT-3. Limits: auto-generated chains can contain reasoning errors (diversity mitigates but doesn't eliminate); demos add prefill tokens at inference; benefit smaller on non-reasoning tasks.",
+      "cost": "Offline: cluster + one zero-shot CoT generation per cluster (cheap). Online: the demos lengthen the prompt (extra prefill tokens only, no extra round-trips).",
+      "augmentation_idea": "An offline demo-builder layer: cluster the task's example pool, auto-generate diverse CoT exemplars WITH the local model, filter chains whose final answer is correct, and bake the surviving demos into the compiled prompt profile.",
+      "sources": [
+        {
+          "title": "Automatic Chain of Thought Prompting in LLMs (arXiv:2210.03493)",
+          "url": "https://arxiv.org/abs/2210.03493"
+        }
+      ]
+    },
+    {
+      "name": "Automatic demonstration / exemplar selection (bootstrap + retrieval kNN)",
+      "what": "Choose WHICH few-shot examples to include: bootstrap self-generated correct traces (DSPy BootstrapFewShot), or retrieve the most similar/most informative demos per query (kNN few-shot, RAG-style demo selection).",
+      "when_it_helps": "Almost universally -- demo choice often dominates instruction wording for in-context performance; retrieval variant adapts demos to each input.",
+      "quality": "Bootstrapped/selected demos frequently give the single largest cheap win in DSPy compiles. Limits: static demos can overfit; retrieval adds an embedding lookup; too many demos waste context and can hurt; order sensitivity is real.",
+      "cost": "Bootstrap: offline rollouts to harvest correct traces. Static demos: zero online cost (prefill only). Retrieval (kNN) demos: small online cost (embed query + nearest-neighbor lookup) but stays local and fast.",
+      "augmentation_idea": "Two-tier demo layer: (1) offline-bootstrapped fixed demos baked into the profile, plus (2) an optional local embedding index for kNN per-query demo retrieval when the task is heterogeneous -- both run on consumer hardware with negligible latency.",
+      "sources": [
+        {
+          "title": "DSPy MIPROv2 (joint instruction+demo optimization) docs",
+          "url": "https://dspy.ai/api/optimizers/MIPROv2/"
+        },
+        {
+          "title": "DSPy paper (arXiv:2310.03714)",
+          "url": "https://arxiv.org/abs/2310.03714"
+        }
+      ]
+    },
+    {
+      "name": "Instruction induction",
+      "what": "Infer the latent task instruction from a few input/output demonstrations by asking an LLM 'what instruction produced these?' -- the generative engine behind APE's candidate proposal.",
+      "when_it_helps": "Cold start with no written instruction, only examples; generating a diverse candidate pool to then score/optimize.",
+      "quality": "Reliably yields usable instruction candidates; the score-and-select step (APE) is what turns candidates into a good final prompt. Limits: induced instructions vary in quality and need a metric to filter.",
+      "cost": "Offline: a handful of generation calls to produce candidates. Online: zero.",
+      "augmentation_idea": "Use instruction induction as the candidate-generator stage of the offline compiler: induce N instruction guesses from examples, then hand them to OPRO/ProTeGi/EvoPrompt to refine and to the metric to select.",
+      "sources": [
+        {
+          "title": "APE paper (instruction induction + selection) (arXiv:2211.01910)",
+          "url": "https://arxiv.org/abs/2211.01910"
+        }
+      ]
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "DSPy: Compiling Declarative LM Calls into Self-Improving Pipelines (arXiv:2310.03714)",
+      "url": "https://arxiv.org/abs/2310.03714",
+      "why": "The canonical 'prompt-program as compiler target' framing; defines Signatures/Modules/teleprompters and the compile-to-a-metric loop -- the backbone for an offline profile-guided prompt compiler around a frozen local model."
+    },
+    {
+      "title": "Large Language Models as Optimizers / OPRO (arXiv:2309.03409)",
+      "url": "https://arxiv.org/abs/2309.03409",
+      "why": "Simplest, most reproducible LLM-as-optimizer loop with concrete gains (+8% GSM8K, up to +50% BBH); the meta-prompt trajectory design is directly portable and the final artifact has zero online cost."
+    },
+    {
+      "title": "APE: LLMs Are Human-Level Prompt Engineers (arXiv:2211.01910)",
+      "url": "https://arxiv.org/abs/2211.01910",
+      "why": "Defines instruction induction + score-and-select (propose/execute/resample); the cheapest cold-start instruction discovery and the source of the famous auto-discovered CoT instruction."
+    },
+    {
+      "title": "TextGrad: Automatic 'Differentiation' via Text (arXiv:2406.07496)",
+      "url": "https://arxiv.org/abs/2406.07496",
+      "why": "Generalizes prompt optimization to backprop-through-text over any text variable in a compound system; the most flexible optimizer engine, with honest caveats about gradient noise and call cost."
+    },
+    {
+      "title": "ProTeGi: Automatic Prompt Optimization with 'Gradient Descent' and Beam Search (arXiv:2305.03495)",
+      "url": "https://arxiv.org/abs/2305.03495",
+      "why": "Sample-EFFICIENT discrete prompt search via bandit/beam evaluation -- the key idea for cutting the dominant offline cost (number of dev-set scorings) on consumer hardware."
+    },
+    {
+      "title": "EvoPrompt (arXiv:2309.08532)",
+      "url": "https://arxiv.org/abs/2309.08532",
+      "why": "Population-based 'explore' optimizer with the largest reported gains over human prompts (+25%); good for rugged landscapes once greedy methods plateau, with explicit eval-budget tradeoffs."
+    },
+    {
+      "title": "Auto-CoT (arXiv:2210.03493)",
+      "url": "https://arxiv.org/abs/2210.03493",
+      "why": "Cheap automatic construction of diverse CoT exemplars -- the demo-building half of the compiler, with the diversity-mitigates-errors insight."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. Framing: the prompt-program as a compiler target (profile-guided optimization analogy) -- compile offline, run free online",
+    "2. The optimization surface: instructions vs demonstrations vs control-flow, and the metric+dev-set contract",
+    "3. Instruction optimizers: APE (induce+select), OPRO (trajectory), ProTeGi (textual gradients + bandit/beam), EvoPrompt (evolutionary), TextGrad (backprop-through-text)",
+    "4. Demonstration/exemplar optimizers: BootstrapFewShot, Auto-CoT diversity sampling, kNN retrieval demos, joint instruction+demo (MIPROv2 Bayesian)",
+    "5. DSPy as the orchestration layer: Signatures/Modules/teleprompters; how to wrap a frozen local model",
+    "6. Cost model: offline COMPILE budget (rollouts x candidates x dev evals) vs ONLINE near-zero overhead; eval-budget reduction tricks (bandit/beam, surrogate scoring)",
+    "7. Robustness & negative results: dev-set/metric overfitting, cross-model brittleness (recompile per model), demo count/order sensitivity, noisy textual gradients; held-out validation discipline",
+    "8. Proposed 'extra layer' for a local model: a cached, model+task-keyed prompt-profile compiler (cold-start APE -> cheap BootstrapFewShot -> escalate to MIPRO/EvoPrompt on plateau) with disk-cached artifacts",
+    "9. Open questions and integration points with the rest of the augmentation stack"
+  ],
+  "metaphors_or_framings": [
+    "Profile-guided optimization (PGO) for prompts: the dev set is the 'profiling run', the metric is the 'objective', the compiled instruction+demos are the 'optimized binary' specialized to THIS model+CPU(=model weights).",
+    "Compile-time vs run-time split: pay the search cost once offline (like ahead-of-time compilation), then inference is a free static-prompt lookup -- ideal for latency-sensitive local hardware.",
+    "Textual gradients as numerical-gradient surrogates: LLM critiques are the finite-difference signal; beam+bandit is the line-search/step-size controller.",
+    "Instruction induction as decompilation: recover the latent 'source instruction' from input/output behavior, then re-optimize it.",
+    "The optimizer-LLM can be a bigger model used only as a 'compiler', while the small frozen local model is the 'target runtime' that ships the result -- decoupling optimize-time capability from run-time cost."
+  ],
+  "open_questions": [
+    "How much of the gain survives when the optimizer-LLM IS the small local model (self-optimization) vs borrowing a stronger model only for the offline compile step?",
+    "What is the minimum dev-set size before overfitting dominates on a 3-8B local model, and how well does a held-out split predict deployment quality?",
+    "How transferable are compiled prompts across model versions/quantizations -- does a new quant require a full recompile, and can a cheap re-score detect staleness?",
+    "Cheapest eval scheduler for consumer hardware: bandit/beam (ProTeGi) vs Bayesian (MIPROv2) vs evolutionary (EvoPrompt) -- which gives best quality-per-offline-token at small budgets?",
+    "When do long auto-built demo sets stop helping and start hurting (context-length/prefill cost vs accuracy) on local models with small effective context?",
+    "Can instruction optimization be combined safely with test-time scaffolding (self-consistency, verification) without double-counting gains or compounding latency?",
+    "How to make compiled prompts robust to distribution shift at deployment (the metric was optimized on yesterday's data)?"
+  ],
+  "cross_links": [
+    "Compilers / profile-guided optimization: the whole area maps onto AOT compile + PGO; the prompt-program is the IR, the teleprompter is the optimizer pass, dev-set evals are the profiling counters.",
+    "Test-time scaffolding / reasoning techniques (separate area): optimized instructions can BAKE IN CoT/self-consistency triggers; care needed not to double-count gains.",
+    "RAG / retrieval (separate area): kNN demo selection is retrieval applied to exemplars; shares the local embedding index infrastructure.",
+    "Bayesian methods / Jaynes: MIPROv2's Bayesian optimization over instruction+demo combos is the principled eval-budget allocator; bandit selection (ProTeGi) is the same explore/exploit calculus.",
+    "Evolutionary computation / search: EvoPrompt and OPRO are black-box optimizers over a discrete text space -- connects to broader metaheuristics.",
+    "Caching / memoization: compiled prompt profiles are cacheable artifacts keyed by (model-hash, task-id), echoing build-artifact caching."
+  ]
+}

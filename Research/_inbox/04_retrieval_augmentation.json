@@ -1,0 +1,258 @@
+{
+  "key": "retrieval_augmentation",
+  "title": "Retrieval-Augmented Generation",
+  "area": "Retrieval-Augmented Generation (RAG) as an external paged-knowledge layer for a frozen local LLM",
+  "summary": "RAG is the highest-leverage \"extra layer\" for making a frozen local model smarter without touching weights: it swaps stale/missing parametric knowledge for a non-parametric external store retrieved at inference time. The original Lewis et al. (2020) formulation fine-tuned the model, but the entire modern RAG stack — hybrid sparse+dense retrieval, cross-encoder reranking, query rewriting/HyDE, and iterative retrieve-while-reasoning (IRCoT/FLARE) — works on a completely frozen base model because it only manipulates the prompt and the retrieved context. For local/consumer hardware the cheapest high-impact wins are: BM25+bi-encoder hybrid retrieval, a small cross-encoder reranker, and good chunking (late chunking / RAPTOR summaries); the expensive-but-powerful tier is GraphRAG and agentic self-correcting loops (Self-RAG, CRAG). The honest tradeoff is latency and the \"garbage-in\" failure mode: bad retrieval actively degrades a small model, and many advanced loops multiply LLM calls 3-10x for single-digit accuracy gains. The OS analogy is exact: parametric weights are a fixed L1 cache; the vector/graph store is paged virtual memory; retrieval is the page-fault handler that pulls the right \"page\" of knowledge into the limited context window (RAM), with reranking as the page-replacement policy deciding what stays resident.",
+  "techniques": [
+    {
+      "name": "Classic RAG (retrieve-then-read)",
+      "what": "Embed query, dense/sparse retrieve top-k chunks, prepend to prompt, generate.",
+      "when_it_helps": "Any fact/knowledge-intensive query where the answer lives in a known corpus the model wasn't trained on or has gone stale on.",
+      "quality": "Large hallucination reduction and recency fix on grounded QA; the single biggest knowledge win for a frozen model. Limit: only as good as retrieval — irrelevant top-k actively misleads a small model, and it cannot answer global/aggregative questions ('what are the themes across the whole corpus').",
+      "cost": "Cheap: one embedding call + one ANN lookup (sub-ms to ms) + the generation. Local embedding model (e.g. bge-small/e5) runs on CPU/GPU; FAISS/sqlite-vec ANN is trivial. Dominant cost is the longer prompt.",
+      "augmentation_idea": "Wrap the frozen local model in a retrieve-then-read shim: local embedder + FAISS over the user's docs, inject top-k into a context template. Zero weight changes; the model never knows it's augmented.",
+      "sources": [
+        {
+          "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (Lewis et al. 2020)",
+          "url": "https://arxiv.org/abs/2005.11401"
+        }
+      ]
+    },
+    {
+      "name": "Hybrid sparse+dense retrieval + reranking (BM25 + bi-encoder → cross-encoder)",
+      "what": "Fuse lexical BM25 (exact terms, rare tokens, IDs) with dense bi-encoder (semantics) via Reciprocal Rank Fusion, then re-score the merged shortlist with a cross-encoder.",
+      "when_it_helps": "Almost always — BM25 catches exact identifiers/keywords that embeddings blur; cross-encoder reranking fixes the recall@k-vs-precision gap of cheap ANN. Highest quality-per-dollar upgrade over naive dense RAG.",
+      "quality": "Reranking typically adds the largest precision gain of any single component (pushes the right chunk into the top 1-3 slots, which is what a small model actually reads). Limit: cross-encoder is O(k) full forward passes; rerank only a 20-100 shortlist, never the whole corpus.",
+      "cost": "BM25 ~free (sqlite FTS5/tantivy). Bi-encoder ANN cheap. Cross-encoder (e.g. bge-reranker-base, ms-marco-MiniLM) is the cost: tens of ms per candidate on GPU, more on CPU — bounded by shortlist size.",
+      "augmentation_idea": "Add a two-stage retrieval layer: BM25 + dense recall (k=50) → RRF merge → small local cross-encoder rerank to top-5 → inject. All frozen, all local, biggest accuracy lift per added latency.",
+      "sources": [
+        {
+          "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction (Khattab & Zaharia)",
+          "url": "https://arxiv.org/abs/2004.12832"
+        }
+      ]
+    },
+    {
+      "name": "ColBERT / late interaction",
+      "what": "Store per-token embeddings; score query-doc by summing max-similarity over token pairs (late interaction) instead of one pooled vector.",
+      "when_it_helps": "When single-vector embeddings lose fine-grained term matching but you still want near-ANN speed; strong recall on long/technical passages.",
+      "quality": "Cross-encoder-like quality at much lower query cost (interaction is cheap dot-products, not a transformer pass). Limit: index is many× larger (one vector per token) — storage/RAM heavy on consumer disks; needs PLAID/quantization to be practical.",
+      "cost": "Higher index storage and build time; query is fast. The storage blow-up is the real local-hardware tax.",
+      "augmentation_idea": "Use a quantized Jina-ColBERT-v2 / ColBERTv2 index as the retrieval layer when exact-term recall matters and you can spare disk; keep the generator frozen.",
+      "sources": [
+        {
+          "title": "ColBERTv2: Effective and Efficient Retrieval via Lightweight Late Interaction",
+          "url": "https://arxiv.org/abs/2112.01488"
+        }
+      ]
+    },
+    {
+      "name": "HyDE (Hypothetical Document Embeddings)",
+      "what": "Ask the LLM to draft a fake answer/document for the query, embed THAT, and retrieve with it — query-doc embedding space mismatch is bridged by a doc-shaped pseudo-doc.",
+      "when_it_helps": "Zero-shot/no-relevance-label settings and short, underspecified queries where the query embedding is far from real passages. Strong on out-of-domain retrieval.",
+      "quality": "Beats unsupervised dense retrievers in zero-shot, rivals fine-tuned ones. Limit: adds a full generation BEFORE retrieval (latency), and a confidently-wrong hallucinated doc can steer retrieval off-topic; less benefit once you have a good fine-tuned/hybrid retriever.",
+      "cost": "One extra LLM generation per query (the dominant added latency) + the normal retrieve+read. Doubles the LLM calls for single-hop.",
+      "augmentation_idea": "Optional pre-retrieval layer: have the frozen local model emit a 2-3 sentence hypothetical answer, embed it, retrieve. Gate it (only when first-pass retrieval scores are low) to avoid paying the generation every query.",
+      "sources": [
+        {
+          "title": "Precise Zero-Shot Dense Retrieval without Relevance Labels (HyDE, Gao et al.)",
+          "url": "https://arxiv.org/abs/2212.10496"
+        }
+      ]
+    },
+    {
+      "name": "Query rewriting / decomposition",
+      "what": "LLM rewrites a messy/conversational query into clean search queries, or splits a multi-hop question into sub-questions retrieved independently.",
+      "when_it_helps": "Conversational follow-ups ('what about its price?'), multi-hop questions, and vague queries. Decomposition is essential for compositional questions a single retrieval can't satisfy.",
+      "quality": "Solid recall gains on multi-hop and conversational QA. Limit: extra LLM calls per sub-query; a bad decomposition fragments the question and hurts. Small local models rewrite less reliably.",
+      "cost": "1 rewrite call (cheap) up to N sub-query calls + N retrievals for decomposition (linear blow-up).",
+      "augmentation_idea": "Add a lightweight query-rewrite layer in front of retrieval (resolve coreference + expand) using the frozen model itself; only decompose when the question is detected as multi-hop.",
+      "sources": [
+        {
+          "title": "Query Rewriting for Retrieval-Augmented Large Language Models (Ma et al.)",
+          "url": "https://arxiv.org/abs/2305.14283"
+        }
+      ]
+    },
+    {
+      "name": "Self-RAG",
+      "what": "Model emits special reflection tokens to decide WHEN to retrieve, judge passage RELevance, whether output is SUPported, and overall USEfulness — adaptive, self-critiquing retrieval.",
+      "when_it_helps": "Mixed workloads where some queries need retrieval and some don't, and where grounding/citations matter. Reduces needless retrieval and unsupported claims.",
+      "quality": "Better factuality + citation precision than vanilla RAG. Limit for a FROZEN model: the canonical method TRAINS the model to emit reflection tokens — to keep weights frozen you must reimplement the critique as separate prompted classifier calls, which costs extra LLM passes and is less reliable than the trained version.",
+      "cost": "Native: ~free at inference (tokens inline). Frozen reimplementation: +1 LLM call per critique dimension per candidate — can be several extra calls per query.",
+      "augmentation_idea": "Approximate Self-RAG with a frozen model via a prompted 'critic' layer: a retrieve? / is-this-relevant? / is-this-supported? mini-prompt chain wrapped around the generator. Use a tiny local model as the critic to keep it cheap.",
+      "sources": [
+        {
+          "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection (Asai et al.)",
+          "url": "https://arxiv.org/abs/2310.11511"
+        }
+      ]
+    },
+    {
+      "name": "Corrective RAG (CRAG)",
+      "what": "A lightweight retrieval EVALUATOR scores retrieved docs as Correct / Incorrect / Ambiguous; on low confidence it triggers query refinement + web search and decompose-then-recompose knowledge filtering.",
+      "when_it_helps": "When the local corpus is incomplete and you have a web fallback; robustly degrades instead of confidently answering from bad chunks.",
+      "quality": "Improves robustness across short- and long-form generation; plug-and-play (the evaluator is a small external model, base generator stays frozen). Limit: adds an evaluator pass + sometimes a web round-trip (latency, network dependency); evaluator errors propagate.",
+      "cost": "+1 small-model evaluation per query; +web search latency only on the low-confidence branch (so amortized cost is modest if retrieval is usually good).",
+      "augmentation_idea": "Drop in a CRAG-style retrieval-evaluator layer (small local classifier) between retrieve and read; on 'Incorrect' fall through to a local web-search tool. Keeps the generator frozen and adds a safety net against garbage context.",
+      "sources": [
+        {
+          "title": "Corrective Retrieval Augmented Generation (CRAG, Yan et al.)",
+          "url": "https://arxiv.org/abs/2401.15884"
+        }
+      ]
+    },
+    {
+      "name": "RAPTOR (recursive tree summaries)",
+      "what": "Recursively embed→cluster→summarize chunks bottom-up into a tree; retrieve across abstraction levels (leaf chunks AND higher-level summaries).",
+      "when_it_helps": "Long documents and questions needing holistic/multi-step understanding that flat chunk retrieval misses (e.g. '+20% on QuALITY'). Bridges local detail and document-level themes.",
+      "quality": "SOTA on multi-step QA over long docs at the time; cheaper global-reasoning than GraphRAG. Limit: indexing-time LLM summarization cost (many summary generations to build the tree); summaries can lose specifics.",
+      "cost": "One-time offline index cost is the expense (LLM calls to summarize every cluster at every level). Query-time is just normal retrieval — cheap and fast.",
+      "augmentation_idea": "Pre-build a RAPTOR tree over the user's corpus once (use the local model or a cheap one for the summaries); at query time retrieve over leaves+summaries so the frozen model gets both detail and gist. One-time cost, permanent retrieval-quality layer.",
+      "sources": [
+        {
+          "title": "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval (Sarthi et al.)",
+          "url": "https://arxiv.org/abs/2401.18059"
+        }
+      ]
+    },
+    {
+      "name": "GraphRAG (Microsoft) + KG retrieval",
+      "what": "LLM extracts an entity-relation knowledge graph from the corpus, clusters it into communities, pre-summarizes each community; answers GLOBAL questions by map-reduce over community summaries.",
+      "when_it_helps": "Global 'sensemaking' / query-focused summarization over a whole corpus ('what are the main themes?') where vector RAG structurally fails. Strong comprehensiveness + diversity gains.",
+      "quality": "Substantially better than vanilla RAG on global questions over ~1M-token corpora. Limit: very expensive to BUILD (LLM call per chunk for extraction + per community for summaries) and to QUERY globally (map-reduce over many summaries = many LLM calls). Overkill for simple local lookups.",
+      "cost": "Heavy: indexing is many thousands of LLM calls on a large corpus; global query fans out across community summaries. Local-hardware cost is real — best for small/medium corpora or run the extraction with a cheap model.",
+      "augmentation_idea": "For corpora needing whole-corpus reasoning, add a GraphRAG index layer (build the KG + community summaries offline with a cheap model) and route only global/aggregative queries to it; route lookups to plain hybrid RAG. The frozen model just consumes summaries.",
+      "sources": [
+        {
+          "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization (Edge et al., Microsoft)",
+          "url": "https://arxiv.org/abs/2404.16130"
+        }
+      ]
+    },
+    {
+      "name": "Late chunking",
+      "what": "Run the long-context embedding model over the FULL document first, THEN pool token embeddings into chunk vectors — so each chunk vector carries surrounding context (resolves pronouns, shared subjects).",
+      "when_it_helps": "Documents where naive chunking strands context across boundaries (legal, technical, narrative). Cheap quality lift with no architecture change.",
+      "quality": "Consistently better chunk representations than naive chunking, especially for references spanning chunks; generic over any long-context embedder. Limit: needs a long-context embedding model and one full-doc encode; gains are modest on already-self-contained chunks.",
+      "cost": "Near-free: same number of vectors stored; just changes WHEN you split (after the encoder). One long encode per doc at index time.",
+      "augmentation_idea": "Swap the indexing layer to late chunking (e.g. jina-embeddings-v3 with the late_chunking flag) — a no-cost-at-query upgrade to retrieval quality for the frozen generator.",
+      "sources": [
+        {
+          "title": "Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models (Günther et al., Jina)",
+          "url": "https://arxiv.org/abs/2409.04701"
+        }
+      ]
+    },
+    {
+      "name": "Retrieval-interleaved reasoning — IRCoT",
+      "what": "Interleave chain-of-thought and retrieval: each reasoning step retrieves new docs using the latest CoT sentence as the query, feeding back for multi-hop QA.",
+      "when_it_helps": "Multi-hop questions where you can't know hop-2's query until hop-1 is reasoned out. Big gains on HotpotQA-style compositional QA.",
+      "quality": "Strong multi-hop accuracy gains over one-shot retrieval. Limit: one retrieval + one LLM call PER reasoning sentence — latency and token cost scale with reasoning length; needs a model that reasons coherently (weaker on small local models).",
+      "cost": "High: N retrievals + N LLM calls for N hops. The most token-hungry RAG pattern.",
+      "augmentation_idea": "Add an interleaved retrieve-reason loop only on detected multi-hop queries; cap hops (e.g. ≤3) to bound cost. Frozen model drives the CoT; retriever serves each step.",
+      "sources": [
+        {
+          "title": "Interleaving Retrieval with Chain-of-Thought Reasoning for Knowledge-Intensive Multi-Step Questions (IRCoT, Trivedi et al.)",
+          "url": "https://arxiv.org/abs/2212.10509"
+        }
+      ]
+    },
+    {
+      "name": "Retrieval-interleaved reasoning — FLARE (active retrieval)",
+      "what": "Generate forward; when the next sentence contains LOW-CONFIDENCE tokens, use that draft sentence as a query, retrieve, and regenerate the sentence — retrieve only when the model is uncertain.",
+      "when_it_helps": "Long-form generation (reports, essays) where info needs gathering throughout, but you don't want to retrieve on every sentence. Confidence-gated = fewer wasted retrievals.",
+      "quality": "Superior/competitive on long-form knowledge tasks vs retrieve-once. Limit: needs token-probability access (fine for local models, not for closed APIs) and a good confidence threshold; mis-tuned threshold either over- or under-retrieves.",
+      "cost": "Variable — retrieval fires only on low-confidence sentences, so cheaper than IRCoT's every-step retrieval on average, but still multiple retrievals per long generation.",
+      "augmentation_idea": "Add a confidence-gated active-retrieval layer using the local model's logprobs: regenerate only the sentences it's unsure about with fresh retrieved context. Exploits that local models expose token probabilities (a closed-API advantage).",
+      "sources": [
+        {
+          "title": "Active Retrieval Augmented Generation (FLARE, Jiang et al.)",
+          "url": "https://arxiv.org/abs/2305.06983"
+        }
+      ]
+    },
+    {
+      "name": "Long-context-vs-RAG / 'lost in the middle' awareness",
+      "what": "Knowing WHEN to retrieve-and-trim vs stuff a long context: models miss info in the middle of long contexts; curated top-k beats brute-force context stuffing.",
+      "when_it_helps": "Deciding the architecture: RAG+rerank to put the few right chunks at the TOP/edges beats dumping 100k tokens, especially for small local models with weak long-context use.",
+      "quality": "RAG mitigates lost-in-the-middle by feeding only relevant, well-ordered content. Limit: RAG can miss context that whole-doc reading would catch; the two are complementary, not either/or.",
+      "cost": "RAG is cheaper (shorter prompts = fewer tokens, faster local inference) AND often more accurate than long-context stuffing — a rare win-win for consumer hardware.",
+      "augmentation_idea": "Make the retrieval layer order chunks to exploit positional bias (best chunk first/last, not buried), and cap injected tokens — both raise accuracy AND cut local inference latency vs naive long-context.",
+      "sources": [
+        {
+          "title": "Lost in the Middle: How Language Models Use Long Contexts (Liu et al.)",
+          "url": "https://arxiv.org/abs/2307.03172"
+        }
+      ]
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (Lewis et al. 2020)",
+      "url": "https://arxiv.org/abs/2005.11401",
+      "why": "The canonical RAG paper — defines parametric + non-parametric memory; the conceptual root of the whole 'external knowledge layer' framing."
+    },
+    {
+      "title": "Self-RAG (Asai et al. 2023)",
+      "url": "https://arxiv.org/abs/2310.11511",
+      "why": "Defines adaptive, self-critiquing retrieval via reflection tokens — the template for a frozen-model critic layer (when-to-retrieve / relevance / support gating)."
+    },
+    {
+      "title": "Corrective RAG / CRAG (Yan et al. 2024)",
+      "url": "https://arxiv.org/abs/2401.15884",
+      "why": "Plug-and-play retrieval evaluator + web fallback — the most directly 'frozen-base, bolt-on safety net' design; high practical value for incomplete local corpora."
+    },
+    {
+      "title": "RAPTOR (Sarthi et al. 2024)",
+      "url": "https://arxiv.org/abs/2401.18059",
+      "why": "Recursive summary tree — the cheap way to get global/multi-level retrieval; all cost is one-time offline indexing, query stays fast (ideal for local hardware)."
+    },
+    {
+      "title": "From Local to Global: Graph RAG (Edge et al., Microsoft 2024)",
+      "url": "https://arxiv.org/abs/2404.16130",
+      "why": "Defines KG/community-summary retrieval for global sensemaking questions vector RAG can't answer; sets the high-cost/high-capability ceiling of the design space."
+    },
+    {
+      "title": "Late Chunking (Günther et al., Jina 2024)",
+      "url": "https://arxiv.org/abs/2409.04701",
+      "why": "Near-zero-cost indexing upgrade that fixes cross-chunk context loss — the cheapest single retrieval-quality improvement to adopt."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. RAG as paged virtual memory: weights=fixed cache, vector/graph store=disk, context window=RAM, retriever=page-fault handler, reranker=replacement policy",
+    "2. The minimal frozen-model RAG shim (embed → ANN → inject) and why it needs zero weight changes",
+    "3. Retrieval quality tier 1 (cheap, high-impact): hybrid BM25+dense, RRF, cross-encoder reranking, ColBERT late interaction",
+    "4. Chunking & indexing layer: naive vs late chunking, RAPTOR trees, GraphRAG/KG indexes — one-time offline cost vs query-time cost",
+    "5. Query-side layers: HyDE, query rewriting, decomposition — pre-retrieval transforms on a frozen model",
+    "6. Adaptive & self-correcting loops: Self-RAG (frozen reimplementation as a critic chain), CRAG evaluator + web fallback",
+    "7. Retrieval-interleaved reasoning: IRCoT vs FLARE; confidence-gating via local-model logprobs; cost scaling with hops",
+    "8. Long-context vs RAG: lost-in-the-middle, context ordering, token-cost wins for consumer hardware",
+    "9. Cost/quality decision table: which layer to add for which query class on local hardware (the recommended default stack)",
+    "10. Failure modes & honest negatives: garbage-in amplification on small models, latency multipliers, indexing cost, logprob/API requirements"
+  ],
+  "metaphors_or_framings": [
+    "OS virtual memory: parametric weights = small fixed L1/L2 cache (fast, can't grow); external vector/graph store = paged backing store on disk; context window = scarce physical RAM; retrieval = the page-fault handler that pages the right knowledge block into RAM on demand; reranking = the page-replacement (LRU-like) policy choosing what stays resident.",
+    "Open-book exam: the frozen model is a fixed-knowledge student; RAG hands it the right page of the textbook at question time instead of making it memorize the whole book (retraining).",
+    "Knowledge as a CDN with cache tiers: hot facts in weights, warm facts in a local vector index, cold/global facts in a graph or web fallback (CRAG) — retrieval routes to the cheapest tier that answers.",
+    "TLB analogy for reranking: cheap ANN is a fast-but-imprecise lookup; the cross-encoder is the precise (slow) walk that confirms the right entry before it's committed to the context.",
+    "Compiler linking: parametric model = compiled binary; retrieval = dynamic linking of external knowledge symbols at run time so you never recompile (retrain) to add a fact."
+  ],
+  "cross_links": [
+    "OS paging / virtual memory: retrieval = demand paging of knowledge into the context-RAM; reranker = replacement policy; KV-cache eviction is the dual on the generation side.",
+    "Memory hierarchy & caching: weights (L1) → vector index (RAM/SSD) → graph/web (disk/network); HyDE/query-rewrite = prefetching heuristics.",
+    "Compilers: retrieval as dynamic linking vs retraining as recompilation; query decomposition resembles building a dependency DAG of sub-queries.",
+    "Inference-time scaling / test-time compute: IRCoT/FLARE/Self-RAG are retrieval-flavored test-time compute — trading more LLM calls for accuracy, same lever as CoT/self-consistency but grounded.",
+    "Agentic tool use: CRAG's web fallback and decomposition are special cases of tool-augmented agents; retrieval is the canonical first 'tool' for a frozen model.",
+    "Jaynes / Bayesian: FLARE's confidence gating and CRAG's evaluator are uncertainty-driven control — retrieve when posterior over the next token/answer is diffuse."
+  ],
+  "open_questions": [
+    "On small local models (3-8B), how often does advanced RAG (Self-RAG/CRAG/IRCoT) actually beat plain hybrid+rerank, vs add latency for noise? Where is the diminishing-returns knee?",
+    "What is the real local-hardware build cost (wall-clock, tokens) of RAPTOR vs GraphRAG indexes on a 100k-1M-token personal corpus, and which gives more query-quality per indexing dollar?",
+    "Can a tiny frozen 'critic'/'evaluator' model reproduce Self-RAG/CRAG benefits without training, and how much worse is it than the trained reflection-token version?",
+    "Confidence-gated retrieval (FLARE) needs calibrated logprobs — are small local models' token probabilities calibrated enough to set a reliable retrieve-or-not threshold?",
+    "Optimal context ordering to beat lost-in-the-middle on small models: does best-chunk-first/last actually help local models, and how many chunks before degradation?",
+    "When is long-context (now cheap on some local models) strictly better than RAG, and is a hybrid (retrieve-then-fill-remaining-context) the real optimum?",
+    "How much of the cross-encoder reranking gain survives quantization (needed to fit local hardware), and what's the smallest reranker that still helps?"
+  ]
+}

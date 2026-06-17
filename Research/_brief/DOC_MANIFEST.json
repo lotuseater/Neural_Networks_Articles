@@ -1,0 +1,830 @@
+{
+  "total_docs": 87,
+  "group_count": 21,
+  "groups": {
+    "00_overview": {
+      "type": "overview",
+      "inbox_index": null,
+      "inbox_file": null,
+      "doc_count": 5
+    },
+    "01_inference_time_reasoning": {
+      "type": "technique",
+      "inbox_index": null,
+      "inbox_file": null,
+      "doc_count": 5
+    },
+    "02_parameter_efficient_overlays": {
+      "type": "technique",
+      "inbox_index": null,
+      "inbox_file": null,
+      "doc_count": 5
+    },
+    "03_activation_representation_engineering": {
+      "type": "technique",
+      "inbox_index": 0,
+      "inbox_file": "_inbox/03_activation_representation_engineering.json",
+      "doc_count": 4
+    },
+    "04_retrieval_augmentation": {
+      "type": "technique",
+      "inbox_index": 1,
+      "inbox_file": "_inbox/04_retrieval_augmentation.json",
+      "doc_count": 4
+    },
+    "05_memory_and_continual": {
+      "type": "technique",
+      "inbox_index": 2,
+      "inbox_file": "_inbox/05_memory_and_continual.json",
+      "doc_count": 5
+    },
+    "06_decoding_and_speed": {
+      "type": "technique",
+      "inbox_index": 3,
+      "inbox_file": "_inbox/06_decoding_and_speed.json",
+      "doc_count": 6
+    },
+    "06b_long_context_without_retraining": {
+      "type": "technique",
+      "inbox_index": 3,
+      "inbox_file": "_inbox/06b_long_context_without_retraining.json",
+      "doc_count": 3
+    },
+    "07_neurosymbolic_and_verification": {
+      "type": "technique",
+      "inbox_index": 4,
+      "inbox_file": "_inbox/07_neurosymbolic_and_verification.json",
+      "doc_count": 4
+    },
+    "08_probabilistic_bayesian_layer": {
+      "type": "technique",
+      "inbox_index": 5,
+      "inbox_file": "_inbox/08_probabilistic_bayesian_layer.json",
+      "doc_count": 4
+    },
+    "09_prompt_program_optimization": {
+      "type": "technique",
+      "inbox_index": 6,
+      "inbox_file": "_inbox/09_prompt_program_optimization.json",
+      "doc_count": 3
+    },
+    "10_tool_use_and_agents": {
+      "type": "technique",
+      "inbox_index": 7,
+      "inbox_file": "_inbox/10_tool_use_and_agents.json",
+      "doc_count": 4
+    },
+    "11_routing_cascades_ensembles": {
+      "type": "technique",
+      "inbox_index": 8,
+      "inbox_file": "_inbox/11_routing_cascades_ensembles.json",
+      "doc_count": 4
+    },
+    "12_context_management": {
+      "type": "technique",
+      "inbox_index": 9,
+      "inbox_file": "_inbox/12_context_management.json",
+      "doc_count": 3
+    },
+    "13_cognitive_science_framings": {
+      "type": "metaphor",
+      "inbox_index": 10,
+      "inbox_file": "_inbox/13_cognitive_science_framings.json",
+      "doc_count": 4
+    },
+    "14_systems_software_lessons": {
+      "type": "technique",
+      "inbox_index": null,
+      "inbox_file": null,
+      "doc_count": 3
+    },
+    "15_prior_art_local_repos": {
+      "type": "prior-art",
+      "inbox_index": null,
+      "inbox_file": null,
+      "doc_count": 4
+    },
+    "16_metaphors_and_analogies": {
+      "type": "metaphor",
+      "inbox_index": null,
+      "inbox_file": null,
+      "doc_count": 5
+    },
+    "17_synthesis_architecture": {
+      "type": "overview",
+      "inbox_index": null,
+      "inbox_file": null,
+      "doc_count": 4
+    },
+    "18_evaluation_and_measurement": {
+      "type": "technique",
+      "inbox_index": null,
+      "inbox_file": null,
+      "doc_count": 5
+    },
+    "_sources": {
+      "type": "source",
+      "inbox_index": null,
+      "inbox_file": null,
+      "doc_count": 3
+    }
+  },
+  "docs": [
+    {
+      "group": "00_overview",
+      "file": "executive-summary.md",
+      "path": "00_overview/executive-summary.md",
+      "type": "overview",
+      "desc": "frozen core + augmentation stack; top recommendations",
+      "inbox_index": null
+    },
+    {
+      "group": "00_overview",
+      "file": "the-thesis.md",
+      "path": "00_overview/the-thesis.md",
+      "type": "overview",
+      "desc": "'intelligence as an outer loop'; why inference-time beats retraining for fast gains",
+      "inbox_index": null
+    },
+    {
+      "group": "00_overview",
+      "file": "taxonomy-map.md",
+      "path": "00_overview/taxonomy-map.md",
+      "type": "overview",
+      "desc": "the full flat technique-family tree/table (the map of everything)",
+      "inbox_index": null
+    },
+    {
+      "group": "00_overview",
+      "file": "cost-quality-cheatsheet.md",
+      "path": "00_overview/cost-quality-cheatsheet.md",
+      "type": "overview",
+      "desc": "one-table ROI ranking for quick technique selection",
+      "inbox_index": null
+    },
+    {
+      "group": "00_overview",
+      "file": "glossary.md",
+      "path": "00_overview/glossary.md",
+      "type": "overview",
+      "desc": "terms & acronyms",
+      "inbox_index": null
+    },
+    {
+      "group": "01_inference_time_reasoning",
+      "file": "chain-tree-graph-of-thought.md",
+      "path": "01_inference_time_reasoning/chain-tree-graph-of-thought.md",
+      "type": "technique",
+      "desc": "CoT, Zero-shot-CoT, ToT, GoT, KGoT, MCTS/RAP, AlphaMath",
+      "inbox_index": null
+    },
+    {
+      "group": "01_inference_time_reasoning",
+      "file": "test-time-compute-scaling.md",
+      "path": "01_inference_time_reasoning/test-time-compute-scaling.md",
+      "type": "technique",
+      "desc": "Snell compute-optimal, o1/R1 paradigm, difficulty-adaptive, latency-aware",
+      "inbox_index": null
+    },
+    {
+      "group": "01_inference_time_reasoning",
+      "file": "self-improvement-loops.md",
+      "path": "01_inference_time_reasoning/self-improvement-loops.md",
+      "type": "technique",
+      "desc": "ReAct, Reflexion, Self-Refine + Huang caveat, SCoRe",
+      "inbox_index": null
+    },
+    {
+      "group": "01_inference_time_reasoning",
+      "file": "self-consistency-and-ensembles.md",
+      "path": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+      "type": "technique",
+      "desc": "Self-Consistency, ReASC adaptive stop, Debate, Mixture-of-Agents",
+      "inbox_index": null
+    },
+    {
+      "group": "01_inference_time_reasoning",
+      "file": "decomposition-and-prompt-as-program.md",
+      "path": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+      "type": "technique",
+      "desc": "Least-to-Most, PAL, Self-Ask, Plan-and-Solve",
+      "inbox_index": null
+    },
+    {
+      "group": "02_parameter_efficient_overlays",
+      "file": "peft-overview.md",
+      "path": "02_parameter_efficient_overlays/peft-overview.md",
+      "type": "technique",
+      "desc": "cheap swappable weight-deltas vs full retrain; the 'no full retrain' boundary",
+      "inbox_index": null
+    },
+    {
+      "group": "02_parameter_efficient_overlays",
+      "file": "lora-qlora.md",
+      "path": "02_parameter_efficient_overlays/lora-qlora.md",
+      "type": "technique",
+      "desc": "LoRA, QLoRA (on-disk papers); low-rank subspace hypothesis",
+      "inbox_index": null
+    },
+    {
+      "group": "02_parameter_efficient_overlays",
+      "file": "adapters-prefix-llama-adapter.md",
+      "path": "02_parameter_efficient_overlays/adapters-prefix-llama-adapter.md",
+      "type": "technique",
+      "desc": "Adapters, Prefix-Tuning, LLaMA-Adapter; unified PEFT view",
+      "inbox_index": null
+    },
+    {
+      "group": "02_parameter_efficient_overlays",
+      "file": "when-overlays-vs-pure-inference.md",
+      "path": "02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md",
+      "type": "technique",
+      "desc": "decision: when a tiny trained overlay beats staying inference-only",
+      "inbox_index": null
+    },
+    {
+      "group": "02_parameter_efficient_overlays",
+      "file": "model-knowledge-editing.md",
+      "path": "02_parameter_efficient_overlays/model-knowledge-editing.md",
+      "type": "technique",
+      "desc": "ROME, MEMIT, knowledge-neuron, MEND/SERAC; surgical weight edits (boundary case) + risks",
+      "inbox_index": null
+    },
+    {
+      "group": "03_activation_representation_engineering",
+      "file": "steering-vectors.md",
+      "path": "03_activation_representation_engineering/steering-vectors.md",
+      "type": "technique",
+      "desc": "CAA (on-disk), ITI, RepE, ActAdd; activation space as a programmable interface",
+      "inbox_index": 0
+    },
+    {
+      "group": "03_activation_representation_engineering",
+      "file": "task-and-function-vectors.md",
+      "path": "03_activation_representation_engineering/task-and-function-vectors.md",
+      "type": "technique",
+      "desc": "task vectors, function vectors, in-context vectors",
+      "inbox_index": 0
+    },
+    {
+      "group": "03_activation_representation_engineering",
+      "file": "sae-and-feature-steering.md",
+      "path": "03_activation_representation_engineering/sae-and-feature-steering.md",
+      "type": "technique",
+      "desc": "sparse autoencoders, feature-level control",
+      "inbox_index": 0
+    },
+    {
+      "group": "03_activation_representation_engineering",
+      "file": "representation-engineering-survey.md",
+      "path": "03_activation_representation_engineering/representation-engineering-survey.md",
+      "type": "technique",
+      "desc": "unifying view + risks (anti-steerability, brittleness, side-effects)",
+      "inbox_index": 0
+    },
+    {
+      "group": "04_retrieval_augmentation",
+      "file": "rag-foundations.md",
+      "path": "04_retrieval_augmentation/rag-foundations.md",
+      "type": "technique",
+      "desc": "classic RAG, chunking, embeddings, rerankers",
+      "inbox_index": 1
+    },
+    {
+      "group": "04_retrieval_augmentation",
+      "file": "advanced-rag.md",
+      "path": "04_retrieval_augmentation/advanced-rag.md",
+      "type": "technique",
+      "desc": "HyDE, Self-RAG, CRAG, RAPTOR, GraphRAG, fusion/rerank",
+      "inbox_index": 1
+    },
+    {
+      "group": "04_retrieval_augmentation",
+      "file": "rag-as-virtual-memory.md",
+      "path": "04_retrieval_augmentation/rag-as-virtual-memory.md",
+      "type": "technique",
+      "desc": "the OS-paging analogy (working set, prefetch, eviction)",
+      "inbox_index": 1
+    },
+    {
+      "group": "04_retrieval_augmentation",
+      "file": "semantic-and-response-caching.md",
+      "path": "04_retrieval_augmentation/semantic-and-response-caching.md",
+      "type": "technique",
+      "desc": "embedding-keyed whole-answer cache (GPTCache-style); page-cache-for-answers",
+      "inbox_index": 1
+    },
+    {
+      "group": "05_memory_and_continual",
+      "file": "long-term-memory-architectures.md",
+      "path": "05_memory_and_continual/long-term-memory-architectures.md",
+      "type": "technique",
+      "desc": "MemGPT/Letta, Generative Agents, EM-LLM, episodic memory",
+      "inbox_index": 2
+    },
+    {
+      "group": "05_memory_and_continual",
+      "file": "memory-as-knowledge-graph.md",
+      "path": "05_memory_and_continual/memory-as-knowledge-graph.md",
+      "type": "technique",
+      "desc": "Wizard/Cognos: structured, linked, defeasible memory + spreading activation",
+      "inbox_index": 2
+    },
+    {
+      "group": "05_memory_and_continual",
+      "file": "consolidation-and-decay.md",
+      "path": "05_memory_and_continual/consolidation-and-decay.md",
+      "type": "technique",
+      "desc": "experience replay, consolidation, Ebbinghaus decay, Hebbian edges",
+      "inbox_index": 2
+    },
+    {
+      "group": "05_memory_and_continual",
+      "file": "continual-learning-without-retrain.md",
+      "path": "05_memory_and_continual/continual-learning-without-retrain.md",
+      "type": "technique",
+      "desc": "'learning' via memory writes & procedure compilation vs weight updates",
+      "inbox_index": 2
+    },
+    {
+      "group": "05_memory_and_continual",
+      "file": "case-based-and-analogical-reasoning.md",
+      "path": "05_memory_and_continual/case-based-and-analogical-reasoning.md",
+      "type": "technique",
+      "desc": "retrieve past reasoning traces/solved cases; Buffer-of-Thoughts; analogical transfer",
+      "inbox_index": 2
+    },
+    {
+      "group": "06_decoding_and_speed",
+      "file": "quantization-and-formats.md",
+      "path": "06_decoding_and_speed/quantization-and-formats.md",
+      "type": "technique",
+      "desc": "GGUF/GGML, llama.cpp, AWQ, GPTQ, bitsandbytes, EXL2, K-quants; quality<->VRAM<->speed",
+      "inbox_index": 3
+    },
+    {
+      "group": "06_decoding_and_speed",
+      "file": "serving-and-throughput.md",
+      "path": "06_decoding_and_speed/serving-and-throughput.md",
+      "type": "technique",
+      "desc": "vLLM/PagedAttention, SGLang, TGI, continuous batching, tensor/pipeline parallel, offload",
+      "inbox_index": 3
+    },
+    {
+      "group": "06_decoding_and_speed",
+      "file": "speculative-and-parallel-decoding.md",
+      "path": "06_decoding_and_speed/speculative-and-parallel-decoding.md",
+      "type": "technique",
+      "desc": "speculative decoding, Medusa, EAGLE, lookahead",
+      "inbox_index": 3
+    },
+    {
+      "group": "06_decoding_and_speed",
+      "file": "guided-and-constrained-decoding.md",
+      "path": "06_decoding_and_speed/guided-and-constrained-decoding.md",
+      "type": "technique",
+      "desc": "grammar/JSON-constrained, logit biasing, structured outputs",
+      "inbox_index": 3
+    },
+    {
+      "group": "06_decoding_and_speed",
+      "file": "contrastive-decoding.md",
+      "path": "06_decoding_and_speed/contrastive-decoding.md",
+      "type": "technique",
+      "desc": "DoLa, contrastive decoding (factuality without retrain)",
+      "inbox_index": 3
+    },
+    {
+      "group": "06_decoding_and_speed",
+      "file": "kv-cache-and-prompt-cache.md",
+      "path": "06_decoding_and_speed/kv-cache-and-prompt-cache.md",
+      "type": "technique",
+      "desc": "KV cache, prompt caching (TLB/page-cache analogy), StreamingLLM",
+      "inbox_index": 3
+    },
+    {
+      "group": "06b_long_context_without_retraining",
+      "file": "position-interpolation-and-yarn.md",
+      "path": "06b_long_context_without_retraining/position-interpolation-and-yarn.md",
+      "type": "technique",
+      "desc": "RoPE scaling, Position Interpolation, NTK-aware, YaRN (tiny adapt step -- flag like PEFT)",
+      "inbox_index": 3
+    },
+    {
+      "group": "06b_long_context_without_retraining",
+      "file": "training-free-extension.md",
+      "path": "06b_long_context_without_retraining/training-free-extension.md",
+      "type": "technique",
+      "desc": "Self-Extend (grouped attention), LM-Infinite, attention-sinks/StreamingLLM, dynamic-NTK",
+      "inbox_index": 3
+    },
+    {
+      "group": "06b_long_context_without_retraining",
+      "file": "long-context-retrieval-and-recall.md",
+      "path": "06b_long_context_without_retraining/long-context-retrieval-and-recall.md",
+      "type": "technique",
+      "desc": "lost-in-the-middle, needle-in-haystack eval, chunk-and-route vs native long-ctx",
+      "inbox_index": 3
+    },
+    {
+      "group": "07_neurosymbolic_and_verification",
+      "file": "program-aided-and-solvers.md",
+      "path": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+      "type": "technique",
+      "desc": "PAL, Logic-LM, ProbLog bridge (Cognos), SAT/SMT/CAS offload",
+      "inbox_index": 4
+    },
+    {
+      "group": "07_neurosymbolic_and_verification",
+      "file": "self-verification.md",
+      "path": "07_neurosymbolic_and_verification/self-verification.md",
+      "type": "technique",
+      "desc": "CoVe, process reward models, verifier-reranking",
+      "inbox_index": 4
+    },
+    {
+      "group": "07_neurosymbolic_and_verification",
+      "file": "type-checking-as-verification.md",
+      "path": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+      "type": "technique",
+      "desc": "compiler analogy: a 'type system'/grammar for reasoning",
+      "inbox_index": 4
+    },
+    {
+      "group": "07_neurosymbolic_and_verification",
+      "file": "argumentation-and-defeasible.md",
+      "path": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+      "type": "technique",
+      "desc": "Wizard: defeaters, grounded extensions, AGM belief revision",
+      "inbox_index": 4
+    },
+    {
+      "group": "08_probabilistic_bayesian_layer",
+      "file": "jaynes-foundations.md",
+      "path": "08_probabilistic_bayesian_layer/jaynes-foundations.md",
+      "type": "technique",
+      "desc": "plausible reasoning, product/sum rules, MaxEnt, decibels of evidence",
+      "inbox_index": 5
+    },
+    {
+      "group": "08_probabilistic_bayesian_layer",
+      "file": "calibration-and-uncertainty.md",
+      "path": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+      "type": "technique",
+      "desc": "calibration, semantic entropy, conformal prediction, selective prediction",
+      "inbox_index": 5
+    },
+    {
+      "group": "08_probabilistic_bayesian_layer",
+      "file": "evidence-fusion.md",
+      "path": "08_probabilistic_bayesian_layer/evidence-fusion.md",
+      "type": "technique",
+      "desc": "Kalman/Bayesian fusion (Cognos FusionVerdict, Wizard evidence_fusion)",
+      "inbox_index": 5
+    },
+    {
+      "group": "08_probabilistic_bayesian_layer",
+      "file": "confidence-in-decibels.md",
+      "path": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+      "type": "technique",
+      "desc": "the dB scale as the model's know-what-you-don't-know signal + abstention",
+      "inbox_index": 5
+    },
+    {
+      "group": "09_prompt_program_optimization",
+      "file": "auto-prompting.md",
+      "path": "09_prompt_program_optimization/auto-prompting.md",
+      "type": "technique",
+      "desc": "APE, OPRO, automatic prompt search",
+      "inbox_index": 6
+    },
+    {
+      "group": "09_prompt_program_optimization",
+      "file": "dspy-and-compile.md",
+      "path": "09_prompt_program_optimization/dspy-and-compile.md",
+      "type": "technique",
+      "desc": "DSPy (programs you compile), signatures/optimizers",
+      "inbox_index": 6
+    },
+    {
+      "group": "09_prompt_program_optimization",
+      "file": "textgrad-and-gradient-of-text.md",
+      "path": "09_prompt_program_optimization/textgrad-and-gradient-of-text.md",
+      "type": "technique",
+      "desc": "TextGrad, textual backprop; prompts as differentiable programs",
+      "inbox_index": 6
+    },
+    {
+      "group": "10_tool_use_and_agents",
+      "file": "function-calling-and-tools.md",
+      "path": "10_tool_use_and_agents/function-calling-and-tools.md",
+      "type": "technique",
+      "desc": "tool/function calling, code interpreter, JSON-schema returns",
+      "inbox_index": 7
+    },
+    {
+      "group": "10_tool_use_and_agents",
+      "file": "agent-loops.md",
+      "path": "10_tool_use_and_agents/agent-loops.md",
+      "type": "technique",
+      "desc": "ReAct loops, planner-executor, the cognitive_pulse controller pattern",
+      "inbox_index": 7
+    },
+    {
+      "group": "10_tool_use_and_agents",
+      "file": "agentic-rag-and-environments.md",
+      "path": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+      "type": "technique",
+      "desc": "agents over retrieval/environments; safety & sandboxing",
+      "inbox_index": 7
+    },
+    {
+      "group": "10_tool_use_and_agents",
+      "file": "guardrails-and-safety-filtering.md",
+      "path": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+      "type": "technique",
+      "desc": "input/output validation, Llama-Guard/NeMo, jailbreak & prompt-injection defense, PII/tool gating",
+      "inbox_index": 7
+    },
+    {
+      "group": "11_routing_cascades_ensembles",
+      "file": "model-routing.md",
+      "path": "11_routing_cascades_ensembles/model-routing.md",
+      "type": "technique",
+      "desc": "RouteLLM, metacognitive System-1/2 routing, difficulty-aware dispatch",
+      "inbox_index": 8
+    },
+    {
+      "group": "11_routing_cascades_ensembles",
+      "file": "cascades-and-frugality.md",
+      "path": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+      "type": "technique",
+      "desc": "FrugalGPT, cascades, escalate-on-low-confidence",
+      "inbox_index": 8
+    },
+    {
+      "group": "11_routing_cascades_ensembles",
+      "file": "mixture-of-agents.md",
+      "path": "11_routing_cascades_ensembles/mixture-of-agents.md",
+      "type": "technique",
+      "desc": "MoA layered ensembles; when ensembling pays",
+      "inbox_index": 8
+    },
+    {
+      "group": "11_routing_cascades_ensembles",
+      "file": "skill-and-adapter-routing.md",
+      "path": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+      "type": "technique",
+      "desc": "LoRA hot-swap routing, LoRAHub, S-LoRA, mixture-of-LoRA-experts; pick the skill not the model",
+      "inbox_index": 8
+    },
+    {
+      "group": "12_context_management",
+      "file": "prompt-compression.md",
+      "path": "12_context_management/prompt-compression.md",
+      "type": "technique",
+      "desc": "LLMLingua, selective context, gist/ICAE compression",
+      "inbox_index": 9
+    },
+    {
+      "group": "12_context_management",
+      "file": "context-reducer-lab-lessons.md",
+      "path": "12_context_management/context-reducer-lab-lessons.md",
+      "type": "technique",
+      "desc": "Keep/Compact/Digest/Artifact/Omit, OperationIntent, prompt economics",
+      "inbox_index": 9
+    },
+    {
+      "group": "12_context_management",
+      "file": "working-set-and-eviction.md",
+      "path": "12_context_management/working-set-and-eviction.md",
+      "type": "technique",
+      "desc": "register-allocation & paging analogy: context slots, eviction, prefetch",
+      "inbox_index": 9
+    },
+    {
+      "group": "13_cognitive_science_framings",
+      "file": "dual-process-system12.md",
+      "path": "13_cognitive_science_framings/dual-process-system12.md",
+      "type": "metaphor",
+      "desc": "Kahneman System 1/2 -> fast path vs deliberation",
+      "inbox_index": 10
+    },
+    {
+      "group": "13_cognitive_science_framings",
+      "file": "global-workspace-and-blackboard.md",
+      "path": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+      "type": "metaphor",
+      "desc": "GWT, blackboard, Society of Mind -> multi-agent orchestration",
+      "inbox_index": 10
+    },
+    {
+      "group": "13_cognitive_science_framings",
+      "file": "predictive-processing-free-energy.md",
+      "path": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+      "type": "metaphor",
+      "desc": "predictive coding, free-energy/active inference -> surprise-driven compute",
+      "inbox_index": 10
+    },
+    {
+      "group": "13_cognitive_science_framings",
+      "file": "cognitive-architectures.md",
+      "path": "13_cognitive_science_framings/cognitive-architectures.md",
+      "type": "metaphor",
+      "desc": "ACT-R, SOAR (procedures, impasses) -> the control layer",
+      "inbox_index": 10
+    },
+    {
+      "group": "14_systems_software_lessons",
+      "file": "operating-systems.md",
+      "path": "14_systems_software_lessons/operating-systems.md",
+      "type": "technique",
+      "desc": "paging<->RAG, scheduler/cgroups<->token budget, interrupts/syscalls<->tools, OOM<->eviction",
+      "inbox_index": null
+    },
+    {
+      "group": "14_systems_software_lessons",
+      "file": "linux-kernel.md",
+      "path": "14_systems_software_lessons/linux-kernel.md",
+      "type": "technique",
+      "desc": "eBPF<->runtime verified skills, LKMs<->hot-plug skills, namespaces<->isolation, RCU, VFS",
+      "inbox_index": null
+    },
+    {
+      "group": "14_systems_software_lessons",
+      "file": "compilers.md",
+      "path": "14_systems_software_lessons/compilers.md",
+      "type": "technique",
+      "desc": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized reasoning, regalloc, types",
+      "inbox_index": null
+    },
+    {
+      "group": "15_prior_art_local_repos",
+      "file": "cognos.md",
+      "path": "15_prior_art_local_repos/cognos.md",
+      "type": "prior-art",
+      "desc": "dual-role orchestration, FusionVerdict, dB belief engine, ontology, ProbLog, blackboard",
+      "inbox_index": null
+    },
+    {
+      "group": "15_prior_art_local_repos",
+      "file": "wizard-erasmus.md",
+      "path": "15_prior_art_local_repos/wizard-erasmus.md",
+      "type": "prior-art",
+      "desc": "the full cognitive-tool inventory (with file paths) as a reference implementation",
+      "inbox_index": null
+    },
+    {
+      "group": "15_prior_art_local_repos",
+      "file": "context-reducer-lab.md",
+      "path": "15_prior_art_local_repos/context-reducer-lab.md",
+      "type": "prior-art",
+      "desc": "context-pack, prompt-reduce strategies, prototype-first, workflow-batch",
+      "inbox_index": null
+    },
+    {
+      "group": "15_prior_art_local_repos",
+      "file": "what-is-already-built-vs-missing.md",
+      "path": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+      "type": "prior-art",
+      "desc": "gap analysis: what these repos prove vs what's left to build",
+      "inbox_index": null
+    },
+    {
+      "group": "16_metaphors_and_analogies",
+      "file": "jaynes-robot-inference-engine.md",
+      "path": "16_metaphors_and_analogies/jaynes-robot-inference-engine.md",
+      "type": "metaphor",
+      "desc": "the reasoning robot; consistency desiderata as design constraints",
+      "inbox_index": null
+    },
+    {
+      "group": "16_metaphors_and_analogies",
+      "file": "physics-and-games.md",
+      "path": "16_metaphors_and_analogies/physics-and-games.md",
+      "type": "metaphor",
+      "desc": "Feynman path-integral over reasoning paths; von Neumann/Morgenstern verification-as-game",
+      "inbox_index": null
+    },
+    {
+      "group": "16_metaphors_and_analogies",
+      "file": "time-and-mind.md",
+      "path": "16_metaphors_and_analogies/time-and-mind.md",
+      "type": "metaphor",
+      "desc": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention",
+      "inbox_index": null
+    },
+    {
+      "group": "16_metaphors_and_analogies",
+      "file": "myth-literature-and-magic.md",
+      "path": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+      "type": "metaphor",
+      "desc": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transformation",
+      "inbox_index": null
+    },
+    {
+      "group": "16_metaphors_and_analogies",
+      "file": "inspiration-bank.md",
+      "path": "16_metaphors_and_analogies/inspiration-bank.md",
+      "type": "metaphor",
+      "desc": "running list of cross-domain metaphors mapped to concrete mechanisms",
+      "inbox_index": null
+    },
+    {
+      "group": "17_synthesis_architecture",
+      "file": "proposed-architecture.md",
+      "path": "17_synthesis_architecture/proposed-architecture.md",
+      "type": "overview",
+      "desc": "THE layered design: frozen core + augmentation stack (L0-L7); how every layer composes",
+      "inbox_index": null
+    },
+    {
+      "group": "17_synthesis_architecture",
+      "file": "cheap-wins-first.md",
+      "path": "17_synthesis_architecture/cheap-wins-first.md",
+      "type": "overview",
+      "desc": "ROI-ordered roadmap (Zero-shot-CoT -> SC@N=4 -> CoVe -> memory -> routing -> steering)",
+      "inbox_index": null
+    },
+    {
+      "group": "17_synthesis_architecture",
+      "file": "composition-and-control-loop.md",
+      "path": "17_synthesis_architecture/composition-and-control-loop.md",
+      "type": "overview",
+      "desc": "the outer loop: admit->route->assemble->reason->verify->fuse->decide->write-memory->emit",
+      "inbox_index": null
+    },
+    {
+      "group": "17_synthesis_architecture",
+      "file": "open-problems.md",
+      "path": "17_synthesis_architecture/open-problems.md",
+      "type": "overview",
+      "desc": "6 unresolved issues (self-correction limits, steering brittleness, eval-under-stacking, cost, staleness, interference)",
+      "inbox_index": null
+    },
+    {
+      "group": "18_evaluation_and_measurement",
+      "file": "benchmarks-and-tasks.md",
+      "path": "18_evaluation_and_measurement/benchmarks-and-tasks.md",
+      "type": "technique",
+      "desc": "MMLU/GSM8K/BBH/GPQA/HumanEval/IFEval/LongBench; what each measures; contamination & saturation",
+      "inbox_index": null
+    },
+    {
+      "group": "18_evaluation_and_measurement",
+      "file": "ab-testing-and-ablations.md",
+      "path": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+      "type": "technique",
+      "desc": "per-layer ablations, paired A/B over a fixed query set, seed variance, 'gains aren't additive'",
+      "inbox_index": null
+    },
+    {
+      "group": "18_evaluation_and_measurement",
+      "file": "calibration-and-selective-eval.md",
+      "path": "18_evaluation_and_measurement/calibration-and-selective-eval.md",
+      "type": "technique",
+      "desc": "Brier/ECE, reliability diagrams, risk-coverage / accuracy-on-answered curves",
+      "inbox_index": null
+    },
+    {
+      "group": "18_evaluation_and_measurement",
+      "file": "cost-quality-and-latency-eval.md",
+      "path": "18_evaluation_and_measurement/cost-quality-and-latency-eval.md",
+      "type": "technique",
+      "desc": "tokens/$/latency accounting, Pareto front, the ROI-cheatsheet methodology made reproducible",
+      "inbox_index": null
+    },
+    {
+      "group": "18_evaluation_and_measurement",
+      "file": "regression-harness.md",
+      "path": "18_evaluation_and_measurement/regression-harness.md",
+      "type": "technique",
+      "desc": "golden-set + snapshot harness so an augmentation can't silently regress; LLM-as-judge caveats",
+      "inbox_index": null
+    },
+    {
+      "group": "_sources",
+      "file": "reading-list.md",
+      "path": "_sources/reading-list.md",
+      "type": "source",
+      "desc": "curated best papers/articles with URLs (top-10 + extensions)",
+      "inbox_index": null
+    },
+    {
+      "group": "_sources",
+      "file": "book-acquisition.md",
+      "path": "_sources/book-acquisition.md",
+      "type": "source",
+      "desc": "the vetted free OS/kernel/compiler .txt sources downloaded into Books/",
+      "inbox_index": null
+    },
+    {
+      "group": "_sources",
+      "file": "bibliography.md",
+      "path": "_sources/bibliography.md",
+      "type": "source",
+      "desc": "full reference list across all docs",
+      "inbox_index": null
+    }
+  ]
+}

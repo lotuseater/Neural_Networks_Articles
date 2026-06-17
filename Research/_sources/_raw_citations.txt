@@ -1,0 +1,731 @@
+# Raw Sources sections (aggregated for bibliography.md)
+
+### 01_inference_time_reasoning/chain-tree-graph-of-thought.md
+- Wei et al., "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models," 2022,
+  arXiv:2201.11903 (NeurIPS 2022).
+- Kojima et al., "Large Language Models are Zero-Shot Reasoners," 2022, arXiv:2205.11916
+  (NeurIPS 2022) — the "Let's think step by step" result (MultiArith 17.7%→78.7%).
+- Yao et al., "Tree of Thoughts: Deliberate Problem Solving with Large Language Models,"
+  2023, arXiv:2305.10601 (NeurIPS 2023) — Game-of-24 4%→74%.
+- Long, "Large Language Model Guided Tree-of-Thought," 2023, arXiv:2305.08291.
+- Besta et al., "Graph of Thoughts: Solving Elaborate Problems with Large Language Models,"
+  2023, arXiv:2308.09687 (AAAI 2024) — ~62% lower error, ~31% lower cost vs ToT on sorting.
+- Hao et al., "Reasoning with Language Model is Planning with World Model" (RAP), 2023,
+  arXiv:2305.14992 (EMNLP 2023) — LLM-as-world-model MCTS.
+- Feng et al., "AlphaZero-like Tree-Search for LLM" / "AlphaMath Almost Zero," 2024,
+  arXiv:2404.03683 — MCTS with self-evaluated value.
+- **Caveat sources:** the "cost explodes → shallow only" verdict is the Brief §3A synthesis;
+  the unreliability of the model evaluating its own nodes follows from Huang et al.,
+  "Large Language Models Cannot Self-Correct Reasoning Yet," 2023, arXiv:2310.01798 (ICLR
+  2024) — see [self-improvement-loops.md](self-improvement-loops.md).
+- On-repo: Cognos dual-role orchestration + blackboard, see
+  [cognos.md](../15_prior_art_local_repos/cognos.md).
+
+### 01_inference_time_reasoning/test-time-compute-scaling.md
+- Snell, Lee, Xu, Kumar, "Scaling LLM Test-Time Compute Optimally can be More Effective than
+  Scaling Model Parameters," 2024, arXiv:2408.03314 — compute-optimal allocation; small model
+  > ~14× larger at matched FLOPs; up to ~4× efficiency over fixed baselines.
+- DeepSeek-AI, "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement
+  Learning," 2025, arXiv:2501.12948 — long-thinking scaling **(boundary note: trained, not
+  inference-only)**.
+- OpenAI, "Learning to Reason with LLMs" (o1 system card / blog), 2024 — accuracy scales with
+  test-time thinking **(boundary note: trained)**.
+- Wang et al., "Self-Consistency Improves Chain of Thought Reasoning," 2022, arXiv:2203.11171
+  — the N≈8 plateau (detail in [self-consistency-and-ensembles.md](self-consistency-and-ensembles.md)).
+- Brown et al., "Large Language Monkeys: Scaling Inference Compute with Repeated Sampling,"
+  2024, arXiv:2407.21787 — coverage scales with samples (parallel axis).
+- **Caveat sources:** the "not too far behind" precondition is stated in Snell 2408.03314; the
+  sequential-revision hazard is Huang et al., 2023, arXiv:2310.01798 (see
+  [self-improvement-loops.md](self-improvement-loops.md)).
+- On-repo: metacognitive routing / cognitive-pulse effort selection, see
+  [wizard-erasmus.md](../15_prior_art_local_repos/wizard-erasmus.md).
+
+### 01_inference_time_reasoning/self-improvement-loops.md
+- Madaan et al., "Self-Refine: Iterative Refinement with Self-Feedback," 2023,
+  arXiv:2303.17651 (NeurIPS 2023).
+- Shinn et al., "Reflexion: Language Agents with Verbal Reinforcement Learning," 2023,
+  arXiv:2303.11366 (NeurIPS 2023).
+- Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models," 2022,
+  arXiv:2210.03629 (ICLR 2023).
+- **MANDATORY CAVEAT — Huang et al., "Large Language Models Cannot Self-Correct Reasoning
+  Yet," 2023, arXiv:2310.01798 (ICLR 2024):** *unaided* (intrinsic) self-correction frequently
+  **degrades** reasoning accuracy on GSM8K/CommonsenseQA/HotpotQA; prior gains leaked oracle
+  labels. This caveat governs the whole doc.
+- Kumar et al., "Training Language Models to Self-Correct via Reinforcement Learning" (SCoRe),
+  2024, arXiv:2409.12917 — **boundary note:** reliable self-correction is achieved by
+  *training*, not prompting.
+- On-repo: externally-checked reflect/critique loops in
+  [wizard-erasmus.md](../15_prior_art_local_repos/wizard-erasmus.md) and
+  [cognos.md](../15_prior_art_local_repos/cognos.md).
+
+### 01_inference_time_reasoning/self-consistency-and-ensembles.md
+- Wang et al., "Self-Consistency Improves Chain of Thought Reasoning in Language Models,"
+  2022, arXiv:2203.11171 (ICLR 2023) — +12–20% on reasoning; the plateau by N≈8.
+- Aggarwal et al., "Let's Sample Step by Step: Adaptive Consistency for Efficient Reasoning
+  and Coding with LLMs" (ReASC / Adaptive-Consistency), 2023, arXiv:2305.11860 (EMNLP 2023) —
+  **same accuracy at ~−70% samples** via early stopping.
+- Du et al., "Improving Factuality and Reasoning in Language Models through Multiagent
+  Debate," 2023, arXiv:2305.14325 — **caveat:** introspective aggregation, Huang-bounded, not a
+  sound verifier.
+- Wang et al., "Mixture-of-Agents Enhances Large Language Model Capabilities," 2024,
+  arXiv:2406.04692 — GPT-4-class on AlpacaEval 2.0 with open models; cost = agents × layers.
+- Brown et al., "Large Language Monkeys: Scaling Inference Compute with Repeated Sampling,"
+  2024, arXiv:2407.21787 — coverage/voting scaling with samples.
+- **Caveat sources:** the N≈8 plateau and non-additivity are the Brief §3A synthesis; the
+  introspective-aggregation hazard is Huang et al., 2023, arXiv:2310.01798 (see
+  [self-improvement-loops.md](self-improvement-loops.md)); ensembling reduces variance not bias
+  (standard ensemble theory).
+- On-repo: Cognos `evidence_fusion` → FusionVerdict, see
+  [cognos.md](../15_prior_art_local_repos/cognos.md).
+
+### 01_inference_time_reasoning/decomposition-and-prompt-as-program.md
+- Zhou et al., "Least-to-Most Prompting Enables Complex Reasoning in Large Language Models,"
+  2022, arXiv:2205.10625 (ICLR 2023) — **+40–70%** compositional generalization.
+- Press et al., "Measuring and Narrowing the Compositionality Gap in Language Models"
+  (Self-Ask), 2022, arXiv:2210.03350 — explicit follow-up Q/A, pairs with search.
+- Wang et al., "Plan-and-Solve Prompting: Improving Zero-Shot Chain-of-Thought Reasoning by
+  Large Language Models," 2023, arXiv:2305.04091 (ACL 2023) — zero-shot plan-then-solve (PS/PS+).
+- Gao et al., "PAL: Program-aided Language Models," 2022, arXiv:2211.10435 (ICML 2023) —
+  offload computation to an interpreter.
+- Chen et al., "Program of Thoughts Prompting: Disentangling Computation from Reasoning,"
+  2022, arXiv:2211.12588 (TMLR 2023) — code-as-reasoning, deterministic execution.
+- **Caveats:** error-propagation from a bad decomposition and PAL's shift of risk from
+  arithmetic to code correctness are standard limitations of staged prompting (Brief §3A "PAL:
+  offload math to an interpreter"); mitigate via voting ([self-consistency-and-ensembles.md](self-consistency-and-ensembles.md))
+  and per-step verification (§07).
+- On-repo: `decompose_task` + procedure compilation in
+  [cognos.md](../15_prior_art_local_repos/cognos.md) and
+  [wizard-erasmus.md](../15_prior_art_local_repos/wizard-erasmus.md).
+
+### 02_parameter_efficient_overlays/peft-overview.md
+- Xu, Xie, Qin, Tao, Wang. *Parameter-Efficient Fine-Tuning Methods for Pretrained Language Models: A Critical Review and Assessment.* arXiv:2312.12148, 2023. (On disk: `First_Articles/Parameter-Efficient Fine-Tuning Methods for.pdf`.) — the taxonomy (additive/partial/reparameterized/hybrid/unified) and per-method mechanisms.
+- Hu, Shen, Wallis, Allen-Zhu, Li, Wang, Wang, Chen. *LoRA: Low-Rank Adaptation of Large Language Models.* arXiv:2106.09685, 2021. (On disk: `First_Articles/LORA -- LOW-RANK ADAPTATION OF LARGE LAN.pdf`.) — 10,000× checkpoint reduction, 3× VRAM, no inference latency.
+- Dettmers, Pagnoni, Holtzman, Zettlemoyer. *QLoRA: Efficient Finetuning of Quantized LLMs.* arXiv:2305.14314, 2023. (On disk: `First_Articles/QLORA - Efficient Finetuning of Quantized LLMs.pdf`.) — 65B finetune in <48GB; NF4 recovers 16-bit.
+- Houlsby et al. *Parameter-Efficient Transfer Learning for NLP.* ICML 2019, arXiv:1902.00751. (On disk: `First_Articles/Parameter-Efficient Transfer Learning for NLP.pdf`.) — adapters within 0.4% of full FT at 3.6% params.
+- Li & Liang. *Prefix-Tuning: Optimizing Continuous Prompts for Generation.* ACL 2021, arXiv:2101.00190. (On disk: `First_Articles/Optimizing Continuous Prompts for Generation.pdf`.) — 0.1% params, 1000× less storage.
+- Zhang et al. *LLaMA-Adapter: Efficient Fine-tuning of Large Language Models with Zero-initialized Attention.* ICLR 2024, arXiv:2303.16199. (On disk: `First_Articles/LLAMA-ADAPTER-- EFFICIENT FINE-TUNING OF LARGE LANGUAGE MOD.pdf`.) — 1.2M params, 1-hour tuning.
+- He, Zhou, Ma, Berg-Kirkpatrick, Neubig. *Towards a Unified View of Parameter-Efficient Transfer Learning.* ICLR 2022, arXiv:2110.04366. — adapters/prefix/LoRA as one family (`Δh` modifications). *(Caveat: the "they're all the same" unification holds at the functional-form level; empirical behavior — latency, low-data robustness, mergeability — still differs sharply across the three, as the sibling docs show.)*
+
+### 02_parameter_efficient_overlays/lora-qlora.md
+- Hu, Shen, Wallis, Allen-Zhu, Li, Wang, Wang, Chen. *LoRA: Low-Rank Adaptation of Large Language Models.* arXiv:2106.09685, 2021. (On disk: `First_Articles/LORA -- LOW-RANK ADAPTATION OF LARGE LAN.pdf`.) — `W=W₀+BA`, B=0/A=Gaussian init, α/r scaling, 10,000× params, 3× VRAM, 25% speedup, no merged latency, WikiSQL 73.8→74.0.
+- Dettmers, Pagnoni, Holtzman, Zettlemoyer. *QLoRA: Efficient Finetuning of Quantized LLMs.* arXiv:2305.14314, 2023. (On disk: `First_Articles/QLORA - Efficient Finetuning of Quantized LLMs.pdf`.) — NF4, Double Quantization, Paged Optimizers; 65B in <48GB; Guanaco 99.3% of ChatGPT in 24h; LoRA-on-all-linear; NF4+DQ ≈ BF16.
+- Aghajanyan, Zettlemoyer, Gupta. *Intrinsic Dimensionality Explains the Effectiveness of Language Model Fine-Tuning.* ACL 2021, arXiv:2012.13255. — the low-intrinsic-dimension basis for the low-rank hypothesis.
+- Sheng et al. *S-LoRA: Serving Thousands of Concurrent LoRA Adapters.* arXiv:2311.03285, 2023. — multi-adapter hot-swap serving (cross-referenced for the unmerged regime).
+- Huang et al. *LoRAHub: Efficient Cross-Task Generalization via Dynamic LoRA Composition.* arXiv:2307.13269, 2023. — composing multiple LoRA adapters into one skill.
+
+### 02_parameter_efficient_overlays/adapters-prefix-llama-adapter.md
+- Houlsby, Giurgiu, Jastrzebski, Morrone, de Laroussilhe, Gesmundo, Attariyan, Gelly. *Parameter-Efficient Transfer Learning for NLP.* ICML 2019, arXiv:1902.00751. (On disk: `First_Articles/Parameter-Efficient Transfer Learning for NLP.pdf`.) — bottleneck adapters, near-identity init, GLUE 80.0 vs 80.4 at 3.6% params, SQuAD F1 numbers, majority-class ablation.
+- Li & Liang. *Prefix-Tuning: Optimizing Continuous Prompts for Generation.* ACL 2021, arXiv:2101.00190. (On disk: `First_Articles/Optimizing Continuous Prompts for Generation.pdf`.) — 0.1% params / 1000× storage, MLP reparam, real-word init, E2E 69.7 BLEU (+4.1 vs adapter), XSUM 36.05 vs 37.25, prefix-length thresholds, low-data +2.9 BLEU.
+- Zhang, Han, Liu, Gao, Zhao, Qiao, Yang, Li, Gao, et al. *LLaMA-Adapter: Efficient Fine-tuning of Large Language Models with Zero-initialized Attention.* ICLR 2024, arXiv:2303.16199. (On disk: `First_Articles/LLAMA-ADAPTER-- EFFICIENT FINE-TUNING OF LARGE LANGUAGE MOD.pdf`.) — 1.2M params, K=10 prompts on last L=30 layers, zero-init gating with tanh, <1hr tuning, 4.7–4.9MB adapter, +43.08% zero-init vs random, multimodal 85.19% ScienceQA.
+- He, Zhou, Ma, Berg-Kirkpatrick, Neubig. *Towards a Unified View of Parameter-Efficient Transfer Learning.* ICLR 2022, arXiv:2110.04366. — adapters/prefix/LoRA as `Δh` modifications differing in insertion form/representation/composition; MAM-Adapter.
+- Lester, Al-Rfou, Constant. *The Power of Scale for Parameter-Efficient Prompt Tuning.* EMNLP 2021, arXiv:2104.08691. — prompt-tuning (input-only prefix) catching full FT at scale.
+- Xu et al. *Parameter-Efficient Fine-Tuning Methods for Pretrained Language Models.* arXiv:2312.12148, 2023. (On disk: `First_Articles/Parameter-Efficient Fine-Tuning Methods for.pdf`.) — survey placement of additive methods, AdapterFusion/AdapterDrop/(IA)³.
+
+### 02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md
+- Hu et al. *LoRA: Low-Rank Adaptation of Large Language Models.* arXiv:2106.09685, 2021. (On disk: `First_Articles/LORA -- LOW-RANK ADAPTATION OF LARGE LAN.pdf`.) — the low-rank/in-subspace basis for Gate 3 and the zero-latency merge for Gate 5.
+- Dettmers et al. *QLoRA: Efficient Finetuning of Quantized LLMs.* arXiv:2305.14314, 2023. (On disk: `First_Articles/QLORA - Efficient Finetuning of Quantized LLMs.pdf`.) — the "hours on one GPU" training-cost figure that makes overlays cheap to amortize.
+- Li & Liang. *Prefix-Tuning.* ACL 2021, arXiv:2101.00190. (On disk: `First_Articles/Optimizing Continuous Prompts for Generation.pdf`.) — the low-data (+2.9 BLEU) edge that sets the upper bound of Gate 2's "<100 examples" band, and the context-token cost in Gate 5.
+- Xu et al. *Parameter-Efficient Fine-Tuning Methods for Pretrained Language Models.* arXiv:2312.12148, 2023. (On disk: `First_Articles/Parameter-Efficient Fine-Tuning Methods for.pdf`.) — the method menu the Gate-5 branches choose from.
+- Lewis et al. *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks.* NeurIPS 2020, arXiv:2005.11401. — the Gate-1 alternative (retrieve volatile knowledge rather than bake it). *(Caveat: the crossover threshold is workload-specific — there is no universal request-count at which baking wins; measure it per behavior, per traffic pattern.)*
+
+### 02_parameter_efficient_overlays/model-knowledge-editing.md
+- Meng, Bau, Andonian, Belinkov. *Locating and Editing Factual Associations in GPT (ROME).* NeurIPS 2022, arXiv:2202.05262. — causal tracing; closed-form rank-one MLP edit; FFN-as-associative-memory.
+- Meng, Sharma, Andonian, Belinkov, Bau. *Mass-Editing Memory in a Transformer (MEMIT).* ICLR 2023, arXiv:2210.07229. — editing thousands of facts across a span of MLP layers.
+- Dai, Dong, Hao, Sui, Chang, Wei. *Knowledge Neurons in Pretrained Transformers.* ACL 2022, arXiv:2104.08696. — integrated-gradient attribution of facts to FFN neurons (localization evidence).
+- Mitchell, Lin, Bosselut, Finn, Manning. *Fast Model Editing at Scale (MEND).* ICLR 2022, arXiv:2110.11309. — hypernetwork that transforms the fine-tuning gradient into a generalizing, local low-rank edit.
+- Mitchell, Lin, Bosselut, Manning, Finn. *Memory-Based Model Editing at Scale (SERAC).* ICML 2022, arXiv:2206.06520. — scope classifier + counterfactual model + edit memory; **no base weights modified** (the retrieval/memory boundary).
+- Cohen, Biran, Yoran, Globerson, Geva. *Evaluating the Ripple Effects of Knowledge Editing in Language Models.* TACL 2024, arXiv:2307.12976. — ripple-effect failure of locate-then-edit; the RippleEdits benchmark.
+- Yao, Wang, Tian, Cheng, Deng, Wang, Zhang et al. *Editing Large Language Models: Problems, Methods, and Opportunities.* EMNLP 2023, arXiv:2305.13172. — survey of the reliability/generalization/locality/portability properties and method comparison. *(Caveat: results are benchmark- and model-specific; locality and ripple behavior vary widely across methods and base models — never assume an edit is clean without the multi-property eval above.)*
+
+### 03_activation_representation_engineering/steering-vectors.md
+- **Steering Llama 2 via Contrastive Activation Addition** (Rimsky, Gabrieli, Schulz, Tong, MacDiarmid, Turner — ACL 2024), arXiv:2312.06681. *On disk:* `First_Articles/Steering Llama 2 via Contrastive Activation Addition.pdf`. The canonical CAA recipe (contrastive mean-difference + scaled add at a middle layer); strong monotonic control on Llama-2-Chat, coherence degradation at high magnitude.
+- **Inference-Time Intervention: Eliciting Truthful Answers from a Language Model** (Li, Patel, Viégas, Pfister, Wattenberg — NeurIPS 2023), arXiv:2306.03341. Sparse, head-targeted honesty steering; **TruthfulQA 32.5%→65.1%** on Alpaca from a few hundred examples; truthfulness/helpfulness trade-off tuned by strength.
+- **Representation Engineering: A Top-Down Approach to AI Transparency** (Zou et al., 2023), arXiv:2310.01405; code at github.com/andyzoujm/representation-engineering. RepReading (monitor) + RepControl (steer) for honesty, harmlessness, fairness; the read-and-write umbrella.
+- **Activation Addition: Steering Language Models Without Optimization** (Turner, Thiergart, Udell, Leech, Mini, MacDiarmid — ActAdd, 2023), arXiv:2308.10248. Single-pair difference vectors; the minimalist proof of the mechanism.
+- *Caveat source* — **Analyzing the Generalization and Reliability of Steering Vectors** (Tan, Marks, et al., 2024), arXiv:2407.12404: **anti-steerability (29–43% of samples move the wrong way), poor OOD generalization, capability trade-off at high strength.** This caveat applies to every claim above and is treated in full in [representation-engineering-survey.md](representation-engineering-survey.md).
+
+### 03_activation_representation_engineering/task-and-function-vectors.md
+- **Editing Models with Task Arithmetic** (Ilharco, Ribeiro, Wortsman, Schmidt, Hajishirzi, Farhadi — ICLR 2023), arXiv:2212.04089; code at github.com/mlfoundations/task_vectors. Add/negate/compose skills by weight-space arithmetic; negation suppresses tasks/toxicity with little collateral.
+- **Function Vectors in Large Language Models** (Todd, Li, Sharma, Mueller, Wallace, Bau — ICLR 2024), arXiv:2310.15213. Causal-mediation-extracted task vectors that trigger ICL tasks zero-shot in unrelated contexts; strong middle-layer causal effects; saves demonstration tokens.
+- **In-context Vectors: Making In-Context Learning More Effective and Controllable Through Latent Space Steering** (Liu, Yang, Wang, Wang, et al. — ICML 2024), arXiv:2311.06668. Capture the latent shift from demos, add it instead of the demos; beats ICL and fine-tuning on several tasks; ICVs combine by arithmetic.
+- *Caveat source* — **Analyzing the Generalization and Reliability of Steering Vectors** (Tan, Marks, et al., 2024), arXiv:2407.12404: linear-approximation ceiling, per-sample unreliability, poor OOD generalization — applies to FV/ICV (and to task-vector interference when many are composed). Treated in full in [representation-engineering-survey.md](representation-engineering-survey.md).
+
+### 03_activation_representation_engineering/sae-and-feature-steering.md
+- **Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet** (Templeton, Conerly, et al. — Anthropic, 2024), transformer-circuits.pub/2024/scaling-monosemanticity/. Production-scale interpretable SAE features; steerable named features ("Golden Gate Claude").
+- **Goodfire open-source SAEs for Llama-3.1-8B / Llama-3.3-70B** (Goodfire, 2024), goodfire.ai/blog/sae-open-source-announcement. Drop-in open SAEs that make feature steering runnable on local Llama models without training your own.
+- **Improving Steering Vectors by Targeting Sparse Autoencoder Features** (2024), arXiv:2411.02193. Constructing steering directions in SAE-feature space can beat raw CAA; discusses reconstruction error and feature splitting as noise sources.
+- *Foundational SAE work* — **Towards Monosemanticity: Decomposing Language Models With Dictionary Learning** (Bricken, Templeton, et al. — Anthropic, 2023), transformer-circuits.pub/2023/monosemantic-features/. The SAE / dictionary-learning method underneath.
+- *Caveat source* — **Analyzing the Generalization and Reliability of Steering Vectors** (Tan, Marks, et al., 2024), arXiv:2407.12404: the linear-approximation reliability ceiling (anti-steerability, OOD fragility) that SAE steering makes cleaner but does **not** escape. Treated in full in [representation-engineering-survey.md](representation-engineering-survey.md).
+
+### 03_activation_representation_engineering/representation-engineering-survey.md
+- **Representation Engineering: A Top-Down Approach to AI Transparency** (Zou et al., 2023), arXiv:2310.01405; code github.com/andyzoujm/representation-engineering. The unifying read(RepReading)+write(RepControl) framework.
+- **Analyzing the Generalization and Reliability of Steering Vectors** (Tan, Marks, et al., 2024), arXiv:2407.12404. **The key negative-results source:** anti-steerability (**29–43% of samples move the wrong way**), poor OOD generalization, capability trade-off — the honesty check on the entire area.
+- **LEACE: Perfect Linear Concept Erasure in Closed Form** (Belrose, Schneider-Joseph, Ravfogel, Cotterell, Raff, Biderman — NeurIPS 2023), arXiv:2306.03819; code github.com/EleutherAI/concept-erasure. Closed-form, minimal-norm, provable *linear* erasure (and "concept scrubbing"); caveat: linear-only, can degrade related capabilities.
+- **Refusal in Language Models Is Mediated by a Single Direction** (Arditi, Obeso, Syed, Paleka, Panickssery, Gurnee, Nanda — NeurIPS 2024). Single refusal direction; add to induce refusal, ablate to disable safety (abliteration); follow-up work shows refusal is **not fully** one direction — dual-use caveat.
+- **Programming Refusal with Conditional Activation Steering (CAST)** (Lee et al., ICLR 2025), arXiv:2409.05907; code github.com/IBM/activation-steering. Condition-vector gating → higher compliance with minimal side effects; the practical fix for always-on steering's collateral.
+- **How to Use and Interpret Activation Patching** (Heimersheim & Nanda, 2024), arXiv:2404.15255; and **Interpretability Illusions for Subspace Activation Patching** (2023), arXiv:2311.17030. The localization substrate — and the warning that a patched subspace can look causal without being the real mechanism.
+- **Inference-Time Intervention** (Li et al., NeurIPS 2023), arXiv:2306.03341 — the TruthfulQA 32.5%→65.1% anchor; **Steering Llama 2 via CAA** (Rimsky et al., ACL 2024), arXiv:2312.06681, *on disk* `First_Articles/Steering Llama 2 via Contrastive Activation Addition.pdf` — the canonical recipe.
+
+### 04_retrieval_augmentation/rag-foundations.md
+- Lewis et al., *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, NeurIPS 2020 — arXiv:2005.11401. The canonical RAG paper; defines parametric + non-parametric memory. (Caveat: the original *fine-tunes* the model; the frozen-model framing keeps only the retrieve-then-read inference pattern.)
+- Khattab & Zaharia, *ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT*, SIGIR 2020 — arXiv:2004.12832.
+- Santhanam et al., *ColBERTv2: Effective and Efficient Retrieval via Lightweight Late Interaction*, NAACL 2022 — arXiv:2112.01488. (Caveat: per-token index is many× larger; needs PLAID/quantization to be practical on consumer disks.)
+- Cormack et al., *Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods*, SIGIR 2009 — the RRF rule used to merge sparse+dense lists.
+- Liu et al., *Lost in the Middle: How Language Models Use Long Contexts*, TACL 2024 — arXiv:2307.03172. Motivates chunk ordering and retrieve-and-trim over context-stuffing.
+- Robertson & Zaragoza, *The Probabilistic Relevance Framework: BM25 and Beyond*, FnTIR 2009 — the sparse-retrieval baseline.
+
+### 04_retrieval_augmentation/advanced-rag.md
+- Gao et al., *Precise Zero-Shot Dense Retrieval without Relevance Labels* (HyDE), ACL 2023 — arXiv:2212.10496.
+- Ma et al., *Query Rewriting for Retrieval-Augmented Large Language Models*, EMNLP 2023 — arXiv:2305.14283.
+- Günther et al., *Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models*, Jina AI 2024 — arXiv:2409.04701.
+- Sarthi et al., *RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval*, ICLR 2024 — arXiv:2401.18059. (Reported ~+20% on QuALITY; build-time summarization is the cost.)
+- Edge et al., *From Local to Global: A Graph RAG Approach to Query-Focused Summarization*, Microsoft 2024 — arXiv:2404.16130. (Caveat: indexing is thousands of LLM calls; global query fans out — heavy on local hardware.)
+- Asai et al., *Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection*, ICLR 2024 — arXiv:2310.11511. (Caveat: canonical method *trains* reflection tokens; frozen reimplementation as a prompted critic chain is less reliable and adds calls.)
+- Yan et al., *Corrective Retrieval Augmented Generation* (CRAG), 2024 — arXiv:2401.15884.
+- Trivedi et al., *Interleaving Retrieval with Chain-of-Thought Reasoning for Knowledge-Intensive Multi-Step Questions* (IRCoT), ACL 2023 — arXiv:2212.10509.
+- Jiang et al., *Active Retrieval Augmented Generation* (FLARE), EMNLP 2023 — arXiv:2305.06983. (Caveat: needs token-probability access and a well-tuned threshold; small-model calibration is an open question.)
+
+### 04_retrieval_augmentation/rag-as-virtual-memory.md
+- The OS virtual-memory machinery (page tables, fault handler, replacement, working set, OOM) is defined from on-disk texts in [../14_systems_software_lessons/operating-systems.md](../14_systems_software_lessons/operating-systems.md) (Books/operating_systems/*.txt) — not re-cited here per the boundary ruling.
+- Denning, *The Working Set Model for Program Behavior*, CACM 1968 — the working-set principle this doc maps onto top-k retrieval.
+- Liu et al., *Lost in the Middle: How Language Models Use Long Contexts*, TACL 2024 — arXiv:2307.03172. The empirical basis for "bloated context thrashes."
+- Xiao et al., *Efficient Streaming Language Models with Attention Sinks* (StreamingLLM), ICLR 2024 — arXiv:2309.17453. The KV-cache-eviction dual.
+- Lewis et al., *Retrieval-Augmented Generation*, NeurIPS 2020 — arXiv:2005.11401. The retrieval mechanism the lens reframes. (Caveat: original fine-tunes; only the inference-time paging pattern is borrowed.)
+
+### 04_retrieval_augmentation/semantic-and-response-caching.md
+- *GPTCache: An Open-Source Semantic Cache for LLM Applications* (Bang, Zilliz 2023) — NLP-OSS @ EMNLP 2023; repo `zilliztech/GPTCache`. The reference embedding-keyed response cache. (Caveat: false-hit risk is intrinsic; threshold must be tuned per embedder/corpus.)
+- The KV/prefix-cache contrast (intra-request prefill reuse, StreamingLLM, prompt caching) is documented in [../06_decoding_and_speed/kv-cache-and-prompt-cache.md](../06_decoding_and_speed/kv-cache-and-prompt-cache.md) — distinct mechanism, cited there.
+- Liu et al., *Lost in the Middle*, TACL 2024 — arXiv:2307.03172 — context relevant only insofar as cache decisions interact with context assembly.
+- Wizard_Erasmus repo cache tooling (`cache_stats`, `cache_warm`, `cache_hotspots`, `cache_miss_reasons`, `cache_hints_refresh`) — on-disk prior art for an instrumented cache layer; see [../15_prior_art_local_repos/wizard-erasmus.md](../15_prior_art_local_repos/wizard-erasmus.md).
+- Cache-coherence / page-cache concepts drawn from the OS texts in [../14_systems_software_lessons/operating-systems.md](../14_systems_software_lessons/operating-systems.md) (Books/operating_systems/*.txt).
+
+### 05_memory_and_continual/long-term-memory-architectures.md
+- C. Packer et al., **"MemGPT: Towards LLMs as Operating Systems,"** arXiv:2310.08560 — core/recall/archival tiers, self-paging tool calls, memory-pressure flush. *Caveat: self-paging reliability depends on strong function-calling; small local models are flakier.*
+- J. S. Park et al., **"Generative Agents: Interactive Simulacra of Human Behavior,"** arXiv:2304.03442 — memory stream, recency×importance×relevance retrieval, reflection. *Caveat: importance ratings cost one LLM call/memory and are noisy; α-weights need per-domain tuning.*
+- Z. Fountas et al., **"Human-inspired Episodic Memory for Infinite Context LLMs (EM-LLM),"** arXiv:2407.09450 — surprise-based event segmentation + temporal-contiguity retrieval; beats InfLLM on LongBench/∞-Bench. *Caveat: needs logit/KV access — not a pure prompt wrapper.*
+- P. Chhikara et al., **"Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory,"** arXiv:2504.19413 — extract/reconcile (add/update/delete); reports ~90% token savings, ~91% lower p95 latency vs full-context. *Caveat: extraction is itself an LLM call; small models may mis-extract or wrongly overwrite.*
+- A. Salemi et al., **"LaMP: When Large Language Models Meet Personalization,"** arXiv:2304.11406 — retrieval-based personalization from a user profile; ~12.2% avg zero-shot gain on a frozen model. *Caveat: cold-start weakness; depends on retriever quality.*
+- Repo paths: `Cognos/src/memory/knowledge_base.{h,cpp}`, `Cognos/src/memory/memory_consolidator.{h,cpp}`; `Wizard_Erasmus/src/mcp/wizard_mcp_memory_tools.py` (`save_memory` L11, `recall_memories` L127).
+
+### 05_memory_and_continual/memory-as-knowledge-graph.md
+- W. Xu et al., **"A-MEM: Agentic Memory for LLM Agents,"** arXiv:2502.12110 — Zettelkasten note generation, dynamic linking, memory evolution; gains over flat-RAG across six models, largest on multi-hop. *Caveat: write-heavy (several LLM calls/write); links can grow noisy without pruning.*
+- D. Edge et al., **"From Local to Global: A GraphRAG Approach to Query-Focused Summarization,"** Microsoft Research, 2024 — entity-relation graph + community summaries for multi-hop, global queries.
+- P. Sarthi et al., **"RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval,"** ICLR 2024 — recursive summary tree for multi-resolution retrieval.
+- Repo paths: `Wizard_Erasmus/src/mcp/wizard_db_graph.py` (`traverse_knowledge_graph` L13, `spreading_activation` L133); `Wizard_Erasmus/src/mcp/wizard_db.py` (`spreading_activation` L2186 — `decay_factor=0.7, min_activation=0.05`; `hebbian_strengthen` L2206 — "fire together wire together"; `link_memories` L1973; `traverse_knowledge_graph` L2018); `Cognos/src/memory/knowledge_base.{h,cpp}`, `Cognos/src/memory/ontology_projection.{h,cpp}`. *These prove the mechanism runs locally on a frozen model; they are not external benchmarks.*
+
+### 05_memory_and_continual/consolidation-and-decay.md
+- W. Zhong et al., **"MemoryBank: Enhancing Large Language Models with Long-Term Memory,"** arXiv:2305.10250 — Ebbinghaus `R = exp(-Δt/S)` decay + recall reinforcement + personality-profile synthesis. *Caveat: decay params are heuristic; pure recency/strength can drop rare-but-critical facts unless importance-weighted.*
+- J. S. Park et al., **"Generative Agents,"** arXiv:2304.03442 — reflection (synthesize semantic from episodic); importance rating; recency decay. *Caveat: importance ratings noisy and cost one LLM call each.*
+- Q. Wang et al., **"Recursively Summarizing Enables Long-Term Dialogue Memory,"** arXiv:2308.15022 — recursive fold to a bounded running state. *Caveat: lossy; errors compound across folds (summary drift) — detection is unsolved.*
+- P. Chhikara et al., **"Mem0,"** arXiv:2504.19413 — extract-then-reconcile (add/update/delete) for non-contradictory semantic memory. *Caveat: aggressive consolidation loses nuance; conflict policy at scale unsettled.*
+- Repo paths: `Wizard_Erasmus/src/mcp/wizard_db.py` (`decay_memories` L2053 — use-count-aware `exp(-(age·dr)/(1+log1p(use_count)))`; `hebbian_strengthen` L2206); `Cognos/src/memory/memory_consolidator.{h,cpp}`. *These demonstrate the maintenance path running locally; they are mechanisms, not benchmark numbers.*
+
+### 05_memory_and_continual/continual-learning-without-retrain.md
+- J. R. Anderson et al., **ACT-R** (production compilation / knowledge compilation) — the cognitive model of caching deliberate step-sequences into fast productions after repeated success. See also Laird, **SOAR** (chunking on impasse resolution).
+- K. Meng et al., **"Locating and Editing Factual Associations in GPT (ROME),"** arXiv:2202.05262 — rank-one MLP edit of a causally-mediating layer. **BOUNDARY: edits base weights.**
+- K. Meng et al., **"Mass-Editing Memory in a Transformer (MEMIT),"** arXiv:2210.07229 — ~10k bulk factual edits across layers. **BOUNDARY: edits base weights.**
+- A. Gupta et al., **"Model Editing at Scale leads to Gradual and Catastrophic Forgetting,"** arXiv:2401.07453 — sequential edits cause representation shattering + forgetting of unrelated knowledge. *This is the caveat that justifies preferring the non-parametric memory-override.*
+- Repo paths: `Wizard_Erasmus/src/mcp/wizard_mcp_reasoning_tools.py` (`record_procedure` L293 — compiles a `procedural` memory at `success_count == 3`, with pre/postconditions; `recall_procedure` L322); `Wizard_Erasmus/src/mcp/wizard_db.py` (`recall_procedure` L2847). *These prove procedure compilation runs on a frozen model with zero weight change.*
+
+### 05_memory_and_continual/case-based-and-analogical-reasoning.md
+- L. Yang et al., **"Buffer of Thoughts: Thought-Augmented Reasoning with Large Language Models,"** NeurIPS 2024, arXiv:2406.04271 — meta-buffer of distilled thought-templates; retrieve→instantiate→update; reported accuracy gains at **~12% of multi-query (ToT) cost**. *Caveat: cold-start (empty buffer); retaining unverified templates pollutes retrieval.*
+- M. Yasunaga et al., **"Large Language Models as Analogical Reasoners,"** ICLR 2024, arXiv:2310.01714 — self-generate exemplars before solving; beats 0-shot-CoT zero-shot. *Caveat: self-generated analogues can be wrong; weaker than retrieving real verified cases.*
+- D. Gentner, **"Structure-Mapping: A Theoretical Framework for Analogy,"** *Cognitive Science* 1983 — analogy preserves relational structure, not surface features (the basis for structure-weighted case retrieval).
+- A. Aamodt & E. Plaza, **"Case-Based Reasoning: Foundational Issues,"** *AICom* 1994 — the retrieve→reuse→revise→retain cycle.
+- Repo paths: `Wizard_Erasmus/src/mcp/wizard_mcp_server.py` (registers the `analogical_transfer` MCP tool); `Wizard_Erasmus/src/mcp/wizard_mcp_reasoning_tools.py` (`abductive_explain` L458). *These demonstrate analogical/case operators wired to a frozen model's memory; they are mechanisms, not benchmark numbers.*
+
+### 06_decoding_and_speed/quantization-and-formats.md
+- Frantar et al., **"GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers,"** arXiv:2210.17323 (ICLR 2023). Second-order error-compensated 4-bit PTQ.
+- Lin et al., **"AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration,"** arXiv:2306.00978 (MLSys 2024). Protect the ~1% salient channels.
+- Dettmers et al., **"LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale,"** arXiv:2208.07339 (NeurIPS 2022). Outlier-aware 8-bit; basis of bitsandbytes.
+- Dettmers et al., **"QLoRA: Efficient Finetuning of Quantized LLMs,"** arXiv:2305.14314 (NeurIPS 2023). Source of the NF4 datatype and double-quantization (the *training* part is a §02 boundary case).
+- **llama.cpp / GGUF** project and its K-quant scheme (`ggerganov/llama.cpp`); GGUF is the format, K-quants (`Q4_K_M` etc.) the mixed-precision schemes. Repo documentation.
+- **ExLlamaV2 / EXL2** mixed-bit-width format and fused kernels (`turboderp/exllamav2`). Repo documentation.
+- *Caveat on the "bigger-model-lower-precision wins" heuristic:* community perplexity sweeps (e.g. llama.cpp quantization comparisons) confirm it from 8→4 bit but show it weakening or reversing at ≤3-bit — treat sub-3-bit as measure-don't-assume.
+
+### 06_decoding_and_speed/serving-and-throughput.md
+- Kwon et al., **"Efficient Memory Management for Large Language Model Serving with PagedAttention,"** arXiv:2309.06180 (SOSP 2023). vLLM; the ~24× throughput result, fragmentation analysis, prefix sharing.
+- Yu et al., **"Orca: A Distributed Serving System for Transformer-Based Generative Models,"** OSDI 2022. Origin of iteration-level / continuous batching.
+- Zheng et al., **"SGLang: Efficient Execution of Structured Language Model Programs,"** arXiv:2312.07104 (NeurIPS 2024). RadixAttention automatic prefix-tree KV reuse + structured front-end.
+- **HuggingFace Text Generation Inference (TGI)** — production server with continuous batching and tensor parallelism. Project documentation.
+- Aminabadi et al., **"DeepSpeed-Inference,"** SC 2022 — tensor/pipeline parallel + ZeRO-Inference weight offload for models exceeding device memory.
+- *Caveat:* the ~24× figure is vs *naive* HF serving at a fixed latency target and is throughput, not single-stream latency; TP-without-NVLink and PP-bubble caveats are standard practitioner findings, not from the vLLM paper.
+
+### 06_decoding_and_speed/speculative-and-parallel-decoding.md
+- Leviathan, Kalman, Matias, **"Fast Inference from Transformers via Speculative Decoding,"** arXiv:2211.17192 (ICML 2023). The rejection-sampling correctness proof; the canonical lossless 2–3× method; the batch-size caveat.
+- Chen et al. (DeepMind), **"Accelerating Large Language Model Decoding with Speculative Sampling,"** arXiv:2302.01318. Independent concurrent formulation.
+- Zhang et al., **"Draft & Verify: Lossless Large Language Model Acceleration via Self-Speculative Decoding,"** arXiv:2309.08168 (ACL 2024). One model drafts itself via layer-skip — no second model in VRAM.
+- Cai et al., **"Medusa: Simple LLM Inference Acceleration with Multiple Decoding Heads,"** arXiv:2401.10774. Multi-head parallel drafting + tree verification (heads trained, base frozen — boundary note).
+- Li et al., **"EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty,"** arXiv:2401.15077; **"EAGLE-2,"** arXiv:2406.16858; **"EAGLE-3: Scaling up Inference Acceleration via Training-Time Test,"** arXiv:2503.01840 (~6.5× SOTA, vLLM/SGLang drop-in).
+- Fu et al., **"Break the Sequential Dependency of LLM Inference Using Lookahead Decoding,"** arXiv:2402.02057, and the LMSYS blog (2023-11-21). Jacobi fixed-point parallel decoding; code vs prose.
+- *Caveat:* all speedup figures assume **low/single-stream batch**; the large-batch collapse to ≤1× is reported across the speculative literature and is the dominant deployment caveat. Medusa/EAGLE heads require a small training step (base frozen).
+
+### 06_decoding_and_speed/guided-and-constrained-decoding.md
+- Dong et al., **"XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models,"** arXiv:2411.15100 (MLSys 2025). Pushdown automaton, context-independent/dependent token split, ~<40 µs/token; default backend in vLLM/SGLang/TensorRT-LLM.
+- Willard & Louf, **"Efficient Guided Generation for Large Language Models" (Outlines),"** arXiv:2307.09702. FSM compilation with per-state precomputed allowed-token sets (O(1) masking).
+- **llguidance** (Microsoft / guidance-ai) — Rust Earley-parser constrained decoding at ~50 µs/token for full CFGs. Repository: `github.com/guidance-ai/llguidance`.
+- Geng et al., **"Grammar-Constrained Decoding for Structured NLP Tasks without Finetuning,"** EMNLP 2023 — grammar-constrained decoding raises structured-task accuracy with a frozen model.
+- *Caveat (over-constraining):* that a too-tight grammar can force valid-but-wrong content and degrade reasoning, and that "think free-form then constrain the final span" mitigates it, is an established practitioner finding and the recommended default; it does **not** fix semantic correctness — only structural validity.
+
+### 06_decoding_and_speed/contrastive-decoding.md
+- Chuang et al., **"DoLa: Decoding by Contrasting Layers Improves Factuality in Large Language Models,"** arXiv:2309.03883 (ICLR 2024). Mature-vs-premature-layer contrast; TruthfulQA/factual gains, one extra projection per step. Official code: `github.com/voidism/DoLa`.
+- Li et al., **"Contrastive Decoding: Open-ended Text Generation as Optimization,"** arXiv:2210.15097 (ACL 2023). Expert-minus-amateur log-prob contrast with a plausibility constraint.
+- O'Brien & Lewis, **"Contrastive Decoding Improves Reasoning in Large Language Models,"** arXiv:2309.09117 — extends the expert/amateur contrast to reasoning benchmarks (gains task-dependent).
+- Sanchez et al., **"Stay on Topic with Classifier-Free Guidance,"** arXiv:2306.17806. Text CFG: `uncond + γ·(cond − uncond)` for stronger prompt adherence; the high-γ fluency-degradation caveat.
+- *Caveat:* DoLa gains are **modest, factual-task-specific, and require intermediate-layer logit access** (local-only); contrastive/CFG need a **second pass/model** and **over-steer at high strength** — all are toggleable, conservatively-tuned modes, not universal wins. Distribution change interacts with speculative decoding and with logit-based calibration.
+
+### 06_decoding_and_speed/kv-cache-and-prompt-cache.md
+- Kwon et al., **"Efficient Memory Management for LLM Serving with PagedAttention,"** arXiv:2309.06180 (SOSP 2023). KV paging + prefix-sharing (copy-on-write) — the mechanism behind automatic prefix caching.
+- Zhang et al., **"H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models,"** arXiv:2306.14048 (NeurIPS 2023). Keep heavy-hitter + recent tokens; several-fold cache cut, near-lossless for kept content; retrieval-mispredict caveat.
+- Xiao et al., **"Efficient Streaming Language Models with Attention Sinks (StreamingLLM),"** arXiv:2309.17453 (ICLR 2024). Attention sinks + sliding window for infinite streaming; the *does-not-extend-context* (forgets the middle) caveat.
+- Liu et al., **"Lost in the Middle: How Language Models Use Long Contexts,"** arXiv:2307.03172 (TACL 2024). The mid-context recall degradation that eviction worsens.
+- *Caveat:* prefix caching is **lossless** but only helps when prefixes repeat and requires invalidation on change; all eviction methods (**H2O, StreamingLLM**) **lose mid-context recall** — a memory win paid in forgotten facts — and StreamingLLM specifically **does not extend effective context**. Route retrieval/long-doc QA to a full cache or RAG. This intra-request caching is **distinct** from the cross-request semantic answer cache in §04.
+
+### 06b_long_context_without_retraining/position-interpolation-and-yarn.md
+- Su et al., **RoFormer: Enhanced Transformer with Rotary Position Embedding**, arXiv:2104.09864 — the RoPE formulation being rescaled.
+- Chen, Wong, Chen, Tian (Meta), **Extending Context Window of Large Language Models via Position Interpolation**, arXiv:2306.15595 — PI; the PPL-blowup result and the 1000-step recovery fine-tune.
+- bloc97, **NTK-Aware Scaled RoPE** (r/LocalLLaMA, 2023) and the **Dynamic-NTK** follow-up — training-free base-rescaling; community origin, later folded into HF `transformers` (`rope_scaling`).
+- Peng, Quesnelle, Fan, Shippole, **YaRN: Efficient Context Window Extension of Large Language Models**, arXiv:2309.00071 — NTK-by-parts + attention temperature; 64k–128k Llama-2 with ~400 steps / 10× fewer tokens. *Caveat:* the headline efficiency numbers include a short continued-pretraining pass — the fully training-free variant is strong but not equal.
+- Liu et al., **Lost in the Middle: How Language Models Use Long Contexts**, arXiv:2307.03172 — *caveat source*: extended windows still under-use mid-context content.
+- Hsieh et al., **RULER: What's the Real Context Size of Your Long-Context Language Models?**, arXiv:2404.06654 — *caveat source*: nominal ≫ effective length; the recall benchmark that adjudicates the central claim.
+
+### 06b_long_context_without_retraining/training-free-extension.md
+- Xiao, Tian, Chen, Han, Lewis, **Efficient Streaming Language Models with Attention Sinks (StreamingLLM)**, arXiv:2309.17453 — attention-sink discovery; 4M-token stable streaming. *Caveat carried:* extends *generation length*, not *memory* — the middle is evicted.
+- Han, Wang, Xu, Lee, Mao, **LM-Infinite: Simple On-the-Fly Length Generalization for LLMs**, arXiv:2308.16137 — Λ-shaped mask + distance ceiling; >32k with zero fine-tuning. *Caveat:* local+global only, not full mid-range recall.
+- Jin, Han, Yang, Jiang, Liu, Chang, Chen, Hu, **LLM Maybe LongLM: Self-Extend LLM Context Window Without Tuning**, arXiv:2401.01325 — grouped (floor-div) attention; 2–4× window, training-free. *Caveat:* grouping is lossy for precise long-range ordering; G/w need tuning.
+- Liu, Lin, Hewitt, Paranjape, Bevilacqua, Petroni, Liang, **Lost in the Middle: How Language Models Use Long Contexts**, arXiv:2307.03172 — *caveat source*: a wider window is not uniformly used.
+- Hsieh et al., **RULER: What's the Real Context Size of Your Long-Context Language Models?**, arXiv:2404.06654 — effective-length measurement for the recall claim.
+- Bai et al., **LongBench: A Bilingual, Multitask Benchmark for Long Context Understanding**, arXiv:2308.14508 — task suite for the recall measurement.
+- bloc97, **Dynamic-NTK scaled RoPE** (r/LocalLLaMA, 2023) — the training-free rescaling member, detailed in [position-interpolation-and-yarn](position-interpolation-and-yarn.md).
+
+### 06b_long_context_without_retraining/long-context-retrieval-and-recall.md
+- Liu, Lin, Hewitt, Paranjape, Bevilacqua, Petroni, Liang, **Lost in the Middle: How Language Models Use Long Contexts**, TACL 2024 / arXiv:2307.03172 — the U-shaped recall curve; ~20-point edge-vs-middle gap; the reorder corollary.
+- Kamradt, **Needle In A Haystack — Pressure Testing LLMs** (GitHub: gkamradt/LLMTest_NeedleInAHaystack, 2023) — the depth×length retrieval heatmap. *Caveat carried:* verbatim-copy of a distinctive string is *easy* — passing NIAH does not imply real long-context competence.
+- Hsieh, Sun, Kriman, Acharya, Rekesh, Jia, Ginsburg, **RULER: What's the Real Context Size of Your Long-Context Language Models?**, arXiv:2404.06654 — 13 synthetic tasks; nominal≫effective (many "32k" models effective ~4–16k). The benchmark that adjudicates the central claim.
+- Bai et al., **LongBench: A Bilingual, Multitask Benchmark for Long Context Understanding**, arXiv:2308.14508 — realistic long-context tasks.
+- Zhang et al., **∞Bench: Extending Long Context Evaluation Beyond 100K Tokens**, arXiv:2402.13718 — 100k+ evaluation.
+- Jiang, Wu, Luo, Li, Lin, Yang, Qiu, **LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression**, arXiv:2310.06839 — document reordering + compression to fight lost-in-the-middle. *Caveat:* compression can drop needed detail; reranker can mis-rank.
+
+### 07_neurosymbolic_and_verification/program-aided-and-solvers.md
+- Gao et al., **PAL: Program-aided Language Models**, arXiv:2211.10435 (ICML 2023). +8% GSM8K over PaLM-540B CoT.
+- Chen et al., **Program of Thoughts Prompting**, arXiv:2211.12588 (TMLR 2023).
+- Ye et al., **SatLM: Satisfiability-Aided Language Models via Declarative Prompting**, arXiv:2305.09656 (NeurIPS 2023). +23% over PAL on hard GSM; SOTA LSAT/BoardgameQA.
+- Pan et al., **Logic-LM: Empowering LLMs with Symbolic Solvers for Faithful Logical Reasoning**, arXiv:2305.12295 (EMNLP Findings 2023). +39.2% over standard, +18.4% over CoT. *Caveat: paper's own error analysis names NL→formal translation as the primary remaining failure mode.* Code: github.com/teacherpeterpan/Logic-LLM.
+- Olausson et al., **LINC: A Neurosymbolic Approach Combining LMs with First-Order Logic Provers**, arXiv:2310.15164 (EMNLP 2023). 15.5B model beats GPT-4 CoT by 10% on ProofWriter. *Caveat: brittle to mis-parses; relies on k-sample voting that multiplies cost.* Code: github.com/benlipkin/linc.
+- Hofmann et al., **Intermediate Languages Matter: Formal Languages and LLMs affect Neurosymbolic Reasoning**, arXiv:2502.17216 (2025). The formal-language choice itself swings accuracy.
+- ASP case study: **LLM + Answer Set Programming for logic puzzles**, arXiv:2307.07699 (2023).
+- **ProbLog** (probabilistic logic programming), KU Leuven, dtai.cs.kuleuven.be/problog/. *Caveat: LLM-supplied probability priors are weakly calibrated; posteriors only as good as the extracted priors.*
+- Huang et al., **Large Language Models Cannot Self-Correct Reasoning Yet**, arXiv:2310.01798 (ICLR 2024) — the boundary that motivates *external* (solver) verification over self-checking.
+- Repo backend: `mcp__wizard__prolog_create_kb` / `prolog_add_facts` / `prolog_query` (Wizard MCP) — a ready-made local symbolic verification engine; see `C:\Users\Oleh\Documents\GitHub\Cognos` for the dual-role ProbLog bridge.
+
+### 07_neurosymbolic_and_verification/self-verification.md
+- Dhuliawala et al., **Chain-of-Verification Reduces Hallucination in Large Language Models**, arXiv:2309.11495 (ACL Findings 2024). CoVe-Llama beats ChatGPT/PerplexityAI on long-form. *Caveat: helps self-consistency errors, not pure knowledge gaps — pair with retrieval.*
+- Lightman et al., **Let's Verify Step by Step**, arXiv:2305.20050 (ICLR 2024; PRM800K). Process supervision > outcome supervision on MATH (~78% subset). *Boundary: trains a small auxiliary PRM, not the generator.*
+- Cobbe et al., **Training Verifiers to Solve Math Word Problems** (GSM8K), arXiv:2110.14168 (2021). Verifier-reranking beats fine-tuning at high sample counts.
+- Chen et al., **Teaching Large Language Models to Self-Debug**, arXiv:2304.05128 (ICLR 2024). +up to 12% MBPP/TransCoder; SOTA Spider. *Caveat: silent-wrong-but-runs code uncaught without tests.*
+- Chen et al., **CodeT: Code Generation with Generated Tests**, arXiv:2207.10397 (ICLR 2023). +18.8% pass@1 HumanEval. *Caveat: systematically-wrong tests can lock consensus onto a wrong solution.*
+- Ling et al., **Deductive Verification of Chain-of-Thought Reasoning** (Natural Program), arXiv:2306.03872 (NeurIPS 2023). *Caveat: same-model verifier shares blind spots; checks step-validity not premise truth.*
+- Huang et al., **Large Language Models Cannot Self-Correct Reasoning Yet**, arXiv:2310.01798 (ICLR 2024) — *unaided* self-correction worsens reasoning; the boundary that mandates an independent verification signal.
+- Repo: `mcp__wizard__confidence_check`, `mcp__wizard__bayesian_confidence`, `mcp__wizard__calibration_stats` (Wizard MCP) — a place to store/calibrate verifier scores; Cognos dual-role at `C:\Users\Oleh\Documents\GitHub\Cognos`.
+
+### 07_neurosymbolic_and_verification/type-checking-as-verification.md
+- **Grammar-constrained decoding / GBNF**, llama.cpp grammars README: github.com/ggerganov/llama.cpp/blob/master/grammars/README.md — syntactic validity by construction on local hardware.
+- Willard & Louf, **Efficient Guided Generation for Large Language Models** (Outlines), arXiv:2307.09702 (2023). Regex/JSON-schema → FSM with near-zero per-token overhead.
+- **XGrammar: Flexible and Efficient Structured Generation**, arXiv:2411.15100 (2024) — near-zero-overhead structured decoding.
+- Beurer-Kellner et al., **LMQL: Prompting Is Programming**, PLDI 2023 (arXiv:2212.06094) — constraints + types over LLM output.
+- Geng et al., **Grammar-Constrained Decoding for Structured NLP Tasks** (EMNLP 2023, arXiv:2305.13971). *Caveat: over-tight grammars can reduce content quality — constrain form, not content.*
+- Inbox note + compiler tie-in: **type/semantic checking validates form, not semantic correctness** — a well-typed program can be logically wrong; pair with execution/solvers (cross-link to [self-verification](self-verification.md), [program-aided-and-solvers](program-aided-and-solvers.md)).
+- Repo: typed belief/memory records in `C:\Users\Oleh\Documents\GitHub\Wizard_Erasmus` (epistemic-status schema); structured outputs in Cognos.
+
+### 07_neurosymbolic_and_verification/argumentation-and-defeasible.md
+- Dung, **On the Acceptability of Arguments and its Fundamental Role in Nonmonotonic Reasoning, Logic Programming and n-Person Games**, *Artificial Intelligence* 77(2), 1995 — abstract argumentation frameworks; grounded/preferred/stable extensions.
+- Alchourrón, Gärdenfors & Makinson, **On the Logic of Theory Change: Partial Meet Contraction and Revision Functions**, *Journal of Symbolic Logic* 50(2), 1985 — the AGM postulates; minimal-change revision.
+- Pollock, **Defeasible Reasoning**, *Cognitive Science* 11(4), 1987 — rebutting vs undercutting defeaters.
+- Gärdenfors, **Knowledge in Flux: Modeling the Dynamics of Epistemic States**, MIT Press, 1988 — epistemic entrenchment.
+- Modgil & Caminada, **Proof Theories and Algorithms for Abstract Argumentation Frameworks** (in *Argumentation in AI*, 2009) — grounded-extension computation complexity (grounded is tractable; preferred is hard).
+- Huang et al., **Large Language Models Cannot Self-Correct Reasoning Yet**, arXiv:2310.01798 (ICLR 2024) — *caveat:* self-generated defeaters share the generator's blind spots; independent defeaters are stronger.
+- Repo (working implementation): `C:\Users\Oleh\Documents\GitHub\Wizard_Erasmus` — defeaters, grounded extensions, Brier self-calibration; Wizard MCP tools `mcp__wizard__add_defeater`, `get_defeaters`, `compute_grounded_extension`, `belief_revision_history`, `memory_revise`, `update_team_belief`. *Caveat: argument/defeater extraction from NL by the frozen model is the weak link; AGM is idealized vs the bounded on-disk store.*
+
+### 08_probabilistic_bayesian_layer/jaynes-foundations.md
+- **E. T. Jaynes, *Probability Theory: The Logic of Science*, Cambridge University Press, 2003** — on disk at `Books/JaynesProbabilityTheory.txt` (front matter + Part I excerpt). Ch. 1 (plausible reasoning, the robot, desiderata; §1.4, §1.7); Ch. 2 (product rule §2.1, sum rule §2.2); Ch. 4 (elementary hypothesis testing, odds/decibels, Mrs. Stewart §5.2 in the full text); Ch. 11 (maximum entropy, Shannon's theorem §11.3). *Caveat:* the on-disk file is an excerpt — its table of contents lists the decibel-bearing Ch. 4 material, but the worked decibel passage itself lives in the full edition; the dB device is reproduced faithfully from the canonical text and matches the local implementations below.
+- **R. T. Cox, "Probability, Frequency and Reasonable Expectation," *Am. J. Phys.* 14 (1946) 1-13** — the consistency theorem underpinning the product/sum rules (cited throughout Jaynes Ch. 1-2).
+- **G. Pólya, *Mathematics and Plausible Reasoning*, Princeton, 1954** — the qualitative desiderata Jaynes formalizes.
+- **C. E. Shannon, "A Mathematical Theory of Communication," *Bell Syst. Tech. J.* 27 (1948)** — entropy, the basis of the MaxEnt prior (Jaynes §11.3).
+- **Guo, Pleiss, Sun, Weinberger, "On Calibration of Modern Neural Networks," ICML 2017, arXiv:1706.04599** — modern nets (and LLM softmaxes) are over-confident; motivates grounding the plausibilities.
+- **Tian et al., "Just Ask for Calibration," EMNLP 2023, arXiv:2305.14975** — RLHF distorts logprobs; the input numbers cannot be trusted unscaled.
+- **Repo (prior art):** `Cognos/src/core/probability.cpp` — `JaynesianConfidence::prob_to_db` = `10·log10(p/(1−p))`; `update_belief` = `prior_db + evidence_db` (additive log-odds = the sum/product rule in dB); `get_evidence_weight` = `10·log10(L_H/L_¬H)`; `BeliefEngine` Beta(α,β) posteriors. `Wizard_Erasmus/src/mcp/wizard_mcp_reasoning_tools.py` — `bayesian_confidence()` with `jaynes_note: "Evidence in decibels: +10db=10:1 odds, +20db=100:1, +30db=1000:1"`.
+
+### 08_probabilistic_bayesian_layer/calibration-and-uncertainty.md
+- **Guo, Pleiss, Sun, Weinberger, "On Calibration of Modern Neural Networks," ICML 2017, arXiv:1706.04599** — temperature/Platt scaling, ECE; ~50%+ ECE reduction at zero inference cost; accuracy-preserving monotonicity.
+- **Tian, Mitchell, Zhou, Sharma, Rashkin, Yao, Manning, "Just Ask for Calibration," EMNLP 2023, arXiv:2305.14975** — verbalized confidence beats RLHF logprobs (~50% relative ECE cut on TriviaQA/SciQ/TruthfulQA); clusters at round numbers; gameable.
+- **Kuhn, Gal, Farquhar, "Semantic Uncertainty," ICLR 2023, arXiv:2302.09664** — semantic entropy over entailment clusters.
+- **Farquhar, Kossen, Kuhn, Gal, "Detecting hallucinations in large language models using semantic entropy," *Nature* 630 (2024)** — flagship confabulation detector; beats token-entropy & verbalized; *caveat:* detects confabulation, not consistent falsehoods.
+- **Kossen, Han, Razzak, Schut, Malik, Gal, "Semantic Entropy Probes," 2024, arXiv:2406.15927** — single-pass hidden-state probe; ~1/10 cost; per-model/per-layer training; OOD drift caveat.
+- **Yadkori, Kuzborskij, György, Szepesvári, "Mitigating LLM Hallucinations via Conformal Abstention," 2024, arXiv:2405.01563** — distribution-free, risk-bounded abstention; *caveat:* marginal coverage, shift-fragile.
+- **Su, Cardie et al., "API Is Enough: Conformal Prediction for LLMs Without Logit-Access," 2024, arXiv:2403.01216** — logit-free nonconformity scores (frequency/semantic similarity).
+- **Wen, Liu et al., "Know Your Limits: A Survey of Abstention in LLMs," TACL 2024** — selective prediction / abstention policy; only as good as its confidence signal.
+- **Repo (prior art):** `Wizard_Erasmus/src/mcp/wizard_mcp_reasoning_tools.py` — `calibration_stats` / `resolve_calibration` + `db().log_calibration(...)` implement a Brier-style self-calibration ledger over emitted confidences.
+
+### 08_probabilistic_bayesian_layer/evidence-fusion.md
+- **E. T. Jaynes, *Probability Theory: The Logic of Science*, CUP 2003** (`Books/JaynesProbabilityTheory.txt`) — odds-form Bayes, additive decibels of evidence (Ch. 4); product/sum rules (Ch. 2); the independence assumption fusion must respect.
+- **Wang, Wei, Schuurmans, Le, Chi, Narang, Chowdhery, Zhou, "Self-Consistency Improves Chain of Thought Reasoning," ICLR 2023, arXiv:2203.11171** — multi-sample vote = Bayesian-style evidence fusion; +17.9% GSM8K, +11% SVAMP; the agreement fraction as posterior.
+- **Guo, Pleiss, Sun, Weinberger, "On Calibration of Modern Neural Networks," ICML 2017, arXiv:1706.04599** — ensembling/averaging improves calibration (the fusion-improves-calibration evidence).
+- **R. E. Kalman, "A New Approach to Linear Filtering and Prediction Problems," *Trans. ASME J. Basic Eng.* 82 (1960)** — the gain-weighted estimate+variance update Cognos' fuser implements.
+- **Repo (prior art):** `Cognos/src/orchestration/evidence_fusion.cpp` & `.h` — `EvidenceFusionEngine::fuse` (Kalman `gain = prior_var/(prior_var+meas_var)`), `SensorReading`, `FusionVerdict {DeliverGroundedAnswer, ReplanBeforeAnswer, StopOrAbstain}`, top-two `separation`. `Cognos/src/core/probability.cpp` — `update_belief` (additive log-odds), `get_evidence_weight` (dB likelihood ratio), `BeliefEngine::reinforce` (Beta(α,β) with `source_reliability`). `Wizard_Erasmus/src/mcp/wizard_mcp_reasoning_tools.py` — `bayesian_confidence` accumulating `posterior_db` from per-evidence `likelihood_db`. *Caveat:* both engines need the correlation discount of §3 added to avoid over-counting samples from one frozen model.
+
+### 08_probabilistic_bayesian_layer/confidence-in-decibels.md
+- **E. T. Jaynes, *Probability Theory: The Logic of Science*, CUP 2003** (`Books/JaynesProbabilityTheory.txt`) — decibels of evidence and odds-form updating (Ch. 4); the linear confidence axis this gate thresholds.
+- **Wen, Liu et al., "Know Your Limits: A Survey of Abstention in LLMs," TACL 2024** — selective prediction / reject option; accuracy-on-answered vs coverage; abstention as the main hallucination-harm lever.
+- **Yadkori, Kuzborskij, György, Szepesvári, "Mitigating LLM Hallucinations via Conformal Abstention," 2024, arXiv:2405.01563** — turns the hand-set dB cutoff into a risk-bounded conformal gate; *caveat:* marginal coverage, shift-fragile.
+- **Su, Cardie et al., "API Is Enough: Conformal Prediction for LLMs Without Logit-Access," 2024, arXiv:2403.01216** — the gate works even logit-free via frequency/semantic-similarity nonconformity scores.
+- **Wang et al., "Self-Consistency Improves CoT Reasoning," ICLR 2023, arXiv:2203.11171** — the K-sample vote share the router consults in the uncertain band; agreement-as-confidence.
+- **Farquhar, Kossen, Kuhn, Gal, "Detecting hallucinations in LLMs using semantic entropy," *Nature* 2024**; **Kossen et al., "Semantic Entropy Probes," arXiv:2406.15927** — Tier-1 SEP screen vs Tier-2 full semantic entropy; the consistent-falsehood blind spot the gate inherits.
+- **Repo (prior art):** `Cognos/src/orchestration/evidence_fusion.{h,cpp}` — `FusionVerdict::{DeliverGroundedAnswer, ReplanBeforeAnswer, StopOrAbstain}` is the three-band gate realized; `Cognos/src/core/probability.cpp` — `prob_to_db`/`db_to_prob` (the dB axis), `assess_action` (the execute/refuse interlock: `should_execute` iff `success ≥ 0.45 && harm < 0.55 && expected_utility > 0`). `Wizard_Erasmus/src/mcp/wizard_mcp_reasoning_tools.py` — `bayesian_confidence` emits a dB level + `jaynes_note` legend driving deliver/defer.
+
+### 09_prompt_program_optimization/auto-prompting.md
+- **Zhou et al., "Large Language Models Are Human-Level Prompt Engineers" (APE), arXiv:2211.01910** — instruction induction + score-and-select; 24/24 instruction-induction tasks; the auto-discovered CoT trigger.
+- **Yang et al., "Large Language Models as Optimizers" (OPRO), arXiv:2309.03409** — meta-prompt trajectory of `(instruction, score)`; +8% GSM8K, up to +50% on BBH tasks. Code: github.com/google-deepmind/opro. *Caveat (per paper):* needs a reasonably capable optimizer-LLM; sensitive to meta-prompt format; can overfit the scoring set.
+- **Pryzant et al., "Automatic Prompt Optimization with 'Gradient Descent' and Beam Search" (ProTeGi), arXiv:2305.03495** — minibatch-error textual gradients + beam search + bandit eval scheduler. *Caveat:* needs labeled data; edits can overfit the minibatch distribution.
+- **Guo et al., "EvoPrompt: Connecting LLMs with Evolutionary Algorithms," arXiv:2309.08532** — population + LLM genetic operators; up to +25% over human prompts, +14% over prior auto-methods across 9 datasets. *Caveat:* most eval-hungry; risk of converging on dev-overfit prompts; needs diverse initial population.
+- **Honig et al. / Auto-CoT context, arXiv:2210.03493** — diversity-sampled automatic CoT demos (the demo-building counterpart; detailed in [[dspy-and-compile]]).
+
+### 09_prompt_program_optimization/dspy-and-compile.md
+- **Khattab et al., "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines," arXiv:2310.03714** — Signatures/Modules/teleprompters; BootstrapFewShot self-distillation of demos; small-compiled-beats-large-hand-prompted on GSM8K and HotPotQA. *Caveat (per paper):* overfits small dev sets; gains shrink on strong base prompts; optima are model-specific (recompile per model).
+- **MIPROv2 optimizer documentation — dspy.ai/api/optimizers/MIPROv2/** — joint instruction+demo Bayesian (TPE-style) optimization; instruction proposal grounded on data + program + bootstrapped demos. *Caveat:* dozens-to-hundreds of scored trials is the dominant offline cost.
+- **Yang et al., OPRO, arXiv:2309.03409** and **Zhou et al., APE, arXiv:2211.01910** — the instruction-optimizer primitives that COPRO/MIPRO build on (full treatment in [[auto-prompting]]).
+- **Wei et al., "Auto-CoT," arXiv:2210.03493** — diversity-clustered automatic CoT demos; the "diversity mitigates shared-mistake demos" insight underpinning bootstrapped demonstration quality. *Caveat:* auto-generated chains can contain reasoning errors; filter by final-answer correctness.
+
+### 09_prompt_program_optimization/textgrad-and-gradient-of-text.md
+- **Yuksekgonul, Bianchi, Boen, Liu, Huang, Guestrin, Zou, "TextGrad: Automatic 'Differentiation' via Text," *Nature* (2024); arXiv:2406.07496** — text-variable computation graph; natural-language feedback as gradient; PyTorch-style API; gains across QA, coding, GPQA, problem-solving, molecule design. *Caveats (per paper):* textual gradients are noisy/non-stationary and can oscillate/regress without a validation guard; each backward pass is extra LLM calls (heaviest per-step in the family); gradient quality hinges on critic-model capability.
+- **Pryzant et al., "ProTeGi," arXiv:2305.03495** — the single-step textual-gradient + beam/bandit precursor that TextGrad generalizes (full treatment in [[auto-prompting]]).
+- **Huang et al., "Large Language Models Cannot Self-Correct Reasoning Yet," arXiv:2310.01798** — *unaided* self-correction worsens reasoning; bounds the test-time-refinement variant and motivates grounding the textual loss in an external metric/critic. (Caveat carried wherever TextGrad's online self-refinement is proposed.)
+- **Khattab et al., DSPy, arXiv:2310.03714** — the program/optimizer/metric contract TextGrad can plug into as an alternative optimizer engine (see [[dspy-and-compile]]).
+
+### 10_tool_use_and_agents/function-calling-and-tools.md
+- Gao et al., *PAL: Program-aided Language Models*, arXiv:2211.10435 — offloading the solve step to an interpreter beats in-weights computation.
+- Schick et al., *Toolformer: Language Models Can Teach Themselves to Use Tools*, arXiv:2302.04761 — when/which-tool framing (transfer the *selection signal*, not the fine-tuning, to a frozen-model router).
+- *Outlines: structured/grammar-constrained generation*, https://github.com/dottxt-ai/outlines.
+- *llama.cpp GBNF grammars*, https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md.
+- *XGrammar* (efficient grammar-constrained decoding) and *lm-format-enforcer* — token-level masking with near-zero overhead. **Caveat:** grammar guarantees *well-formed*, not *semantically correct*, calls — argument-domain validation must run on top.
+- Berkeley Function-Calling Leaderboard (BFCL) — standard for measuring tool-call validity and accuracy across models.
+
+### 10_tool_use_and_agents/agent-loops.md
+- Yao et al., *ReAct: Synergizing Reasoning and Acting in Language Models*, arXiv:2210.03629 — the Thought/Action/Observation loop; honest about when grounding helps.
+- Wang et al., *Plan-and-Solve Prompting*, arXiv:2305.04091 — plan-then-execute vs interleaved.
+- Shinn et al., *Reflexion: Language Agents with Verbal Reinforcement Learning*, arXiv:2303.11366 — verbal, weight-frozen self-correction via an episodic buffer; **caveat:** gains are contingent on a reliable external verifier.
+- Huang et al., *Large Language Models Cannot Self-Correct Reasoning Yet*, arXiv:2310.01798 — **caveat:** *unaided* self-correction can worsen reasoning; bounds "just loop more" and motivates the external controller.
+- *Blackboard system* (classic AI architecture), https://en.wikipedia.org/wiki/Blackboard_system — shared-state orchestration vs a linear transcript.
+- Repo: `Wizard_Erasmus/src/mcp/cognitive_pulse_hook.py` (deterministic per-turn controller/hook); `Cognos/src/orchestration/team_orchestrator.{h,cpp}` (multi-role blackboard orchestration).
+
+### 10_tool_use_and_agents/agentic-rag-and-environments.md
+- Qin et al., *ToolLLM: Facilitating LLMs to Master 16000+ Real-world APIs*, arXiv:2307.16789 — neural API retriever; **caveat:** end-to-end accuracy is capped by the retriever's recall@k.
+- Schick et al., *Toolformer*, arXiv:2302.04761 — when/which-tool selection; transfer the *trigger signal* to a frozen-model gate, not the fine-tuning.
+- Zhou et al., *WebArena: A Realistic Web Environment for Building Autonomous Agents*, arXiv:2307.13854 — **caveat:** open-web agent success rates are low/brittle, worse for small local models; constrain UI actions.
+- Asai et al., *Self-RAG* (arXiv:2310.11511) and Yan et al., *Corrective RAG / CRAG* (arXiv:2401.15884) — active, self-judging retrieval (full treatment in [advanced-rag](../04_retrieval_augmentation/advanced-rag.md)).
+- *ToolBench / ToolLLM code*, https://github.com/openbmb/toolbench.
+- Repo: `Wizard_Erasmus/src/mcp/wizard_mcp_server.py` — a large typed tool surface dispatched per task (tool-table lookup in practice).
+
+### 10_tool_use_and_agents/guardrails-and-safety-filtering.md
+- Greshake et al., *Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection*, arXiv:2302.12173 — **caveat:** prompt injection is an open, unsolved problem; detection is risk-reduction, least-privilege at the tool boundary is the durable defense.
+- Inan et al., *Llama Guard: LLM-based Input-Output Safeguard for Human-AI Conversations*, arXiv:2312.06674 — a small local classifier LLM for input/output safety filtering.
+- *NeMo-Guardrails* (Rebedea et al., EMNLP 2023 system demo; https://github.com/NVIDIA/NeMo-Guardrails) — Colang-scripted conversational rails as an explicit state machine around the model.
+- *Guardrails-AI*, https://github.com/guardrails-ai/guardrails — output schema validation with validate-and-retry.
+- *OWASP Top 10 for LLM Applications* — prompt injection (LLM01), insecure output handling, excessive agency; the tool-permission/least-privilege rationale.
+- Repo: `Wizard_Erasmus/src/security/governor.cpp` (security governor over tool calls); `Wizard_Erasmus/src/mcp/cognitive_pulse_hook.py`, `src/mcp/visual_verify_hook.py` (deterministic guard/verify hooks around the frozen model).
+
+### 11_routing_cascades_ensembles/model-routing.md
+- Ong et al., *RouteLLM: Learning to Route LLMs with Preference Data*, arXiv:2406.18665 (and the lm-sys/RouteLLM framework). >2× (up to ~3.5× augmented) cost reduction at equal quality. **Caveat:** router generalization across new model pairs/domains is fragile and needs re-calibration when models change.
+- Ding et al., *Hybrid LLM: Cost-Efficient and Quality-Aware Query Routing*, arXiv:2404.14618. Up to 40% fewer large-model calls, no quality drop; introduces the runtime quality dial. **Caveat:** the difficulty predictor is trained per model-pair.
+- *Leveraging Uncertainty Estimation for Efficient LLM Routing*, arXiv:2502.11021. Probe/perplexity routing signals outperform verbalized confidence.
+- *Confident or Seek Stronger: Uncertainty-Based On-Device LLM Routing*, arXiv:2502.04428. On-device escalation gated by calibrated uncertainty. **Caveat:** free-form output makes UQ hard; self-reported confidence is unreliable.
+- Kahneman, *Thinking, Fast and Slow* (System 1/2 framing for metacognitive routing).
+- Repo: `Wizard_Erasmus` `metacognitive_route`, `resolve_metacognitive`, `decompose_task` MCP tools (a working difficulty router).
+
+### 11_routing_cascades_ensembles/cascades-and-frugality.md
+- Chen, Zaharia & Zou, *FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance*, arXiv:2305.05176. Up to 98% cost reduction at equal-or-better accuracy on favorable datasets. **Caveat:** gains are dataset-specific and depend entirely on a well-calibrated answer-scorer; a miscalibrated scorer leaks hard queries or over-escalates.
+- Narasimhan et al., *Faster Cascades via Speculative Decoding*, arXiv:2405.19261 (+ Google Research, *Speculative Cascades* blog). Token-level deferral rule; better cost-quality frontier than pure cascade or pure speculative decoding. **Caveat:** needs a good plug-in estimate of the optimal deferral rule.
+- *Dynamic Model Routing and Cascading Survey*, arXiv:2603.04445. The unified effort-scheduler framing (greedy → CoT → adaptive SC → remote). **Caveat:** refinement/escalation helps only when the critique signal is reliable; blind escalation wastes compute.
+- Wang et al., *Self-Consistency Improves Chain of Thought Reasoning*, arXiv:2203.11171 (agreement as a cascade escalation signal).
+- Repo: `Cognos` `evidence_fusion` → `FusionVerdict {deliver | replan | abstain}` (a working answer-level escalation/abstain gate).
+
+### 11_routing_cascades_ensembles/mixture-of-agents.md
+- Wang et al., *Self-Consistency Improves Chain of Thought Reasoning in Language Models*, arXiv:2203.11171. +17.9% GSM8K / +12.2% AQuA / +11.0% SVAMP / +6.4% StrategyQA over greedy CoT. **Caveat:** aggregatable answers only; diminishing returns past ~10-40 samples; `k×` cost.
+- Aggarwal et al., *Let's Sample Step by Step: Adaptive-Consistency*, arXiv:2305.11860. Up to 6.0× fewer samples at <0.1% accuracy drop. With *Difficulty-Adaptive Self-Consistency*, arXiv:2408.13457 (per-query budget allocation). **Caveat:** still answer-aggregatable tasks only.
+- Wang et al., *Mixture-of-Agents Enhances Large Language Model Capabilities*, arXiv:2406.04692. Open-source MoA 65.1% vs GPT-4 Omni 57.5% on AlpacaEval 2.0. **Caveat:** ~4.07× serial / ~2.24× parallel latency + N-model token cost; high TTFT (first token waits for the last layer).
+- *Rethinking Mixture-of-Agents / Self-MoA* (Self-MoA beats multi-model MoA by ~6.6% AlpacaEval, ~3.8% across MMLU/CRUX/MATH). **Negative result** favoring single-model ensembling.
+- *When Agents Disagree: the Selection Bottleneck*, arXiv:2603.20324. One deceptive agent collapses AlpacaEval win-rate 49.2% → 37.9%. **Caveat:** ensembling is not robust to a bad member.
+
+### 11_routing_cascades_ensembles/skill-and-adapter-routing.md
+- Hu et al., *LoRA: Low-Rank Adaptation of Large Language Models*, arXiv:2106.09685 (on-disk: `First_Articles/LORA -- LOW-RANK ADAPTATION OF LARGE LAN.pdf`). Low-rank additive weight-delta matching full fine-tuning quality. **Boundary-case caveat:** trains a weight-delta — not pure inference-time; justified as a reusable swappable overlay.
+- Dettmers et al., *QLoRA: Efficient Finetuning of Quantized LLMs*, arXiv:2305.14314 (on-disk: `First_Articles/QLORA - Efficient Finetuning of Quantized LLMs.pdf`). Adapter over a 4-bit frozen base.
+- Sheng et al., *S-LoRA: Serving Thousands of Concurrent LoRA Adapters*, arXiv:2311.03285. Unified paging + batched kernels; thousands of adapters on one GPU. **Caveat:** serving complexity; adapter-load overhead must be measured per deployment.
+- Huang et al., *LoRAHub: Efficient Cross-Task Generalization via Dynamic LoRA Composition*, arXiv:2307.13269. Gradient-free composition of ~20 adapters to unseen tasks. **Caveat:** composition can degrade under adapter-subspace interference.
+- *X-LoRA / Mixture-of-LoRA-Experts* (per-token learned gating over adapters; e.g. arXiv:2402.07148). **Caveat:** gating adds training + per-token cost.
+- *Parameter-Efficient Fine-Tuning Methods for...* (on-disk PEFT survey, `First_Articles/Parameter-Efficient Fine-Tuning Methods for.pdf`) — the unifying overlay taxonomy.
+- Repo: `Wizard_Erasmus` `record_procedure` / compiled-procedure routing (the "pick the cached skill" pattern in procedure space).
+
+### 12_context_management/prompt-compression.md
+- *LLMLingua: Compressing Prompts for Accelerated Inference of LLMs*, Jiang et al., EMNLP 2023 — arXiv:2310.05736.
+- *LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression*, Jiang et al., ACL 2024 — arXiv:2310.06839. (+21.4% NaturalQuestions @ ~4× fewer tokens, GPT-3.5.)
+- *LLMLingua-2: Data Distillation for Efficient and Faithful Task-Agnostic Prompt Compression*, Pan et al., Findings of ACL 2024 — arXiv:2403.12968. (2–5× compression, 2.9× lower end-to-end latency; bidirectional encoder.)
+- *Selective Context / Compressing Context to Enhance Inference Efficiency of LLMs*, Li et al., EMNLP 2023 — aclanthology 2023.emnlp-main.825. **Caveat:** self-information is unidirectional; can keep rare-irrelevant tokens and drop critical ones (e.g. "not").
+- *Learning to Compress Prompts with Gist Tokens*, Mu et al., NeurIPS 2023 — arXiv:2304.08467. **Boundary case:** requires a (light) finetune; compresses a *fixed* prompt only.
+- *In-context Autoencoder for Context Compression in a Large Language Model* (ICAE), Ge et al., ICLR 2024 — arXiv:2307.06945; repo `getao/icae`. **Boundary case:** ~1% trained LoRA params; soft slots are opaque.
+- *RECOMP: Improving Retrieval-Augmented LMs with Compression and Selective Augmentation*, Xu et al., ICLR 2024 — arXiv:2310.04408. **Caveat:** abstractive summarizer can hallucinate/omit; extractive misses multi-hop synthesis.
+- *Prompt Compression for Large Language Models: A Survey*, 2024 — arXiv:2410.12388 (hard- vs. soft-compression landscape).
+- Repo: `context-reducer-lab/src/prompt_reduce.rs`, `src/prompt_economics.rs` (`C:\Users\Oleh\Documents\GitHub\context-reducer-lab`).
+
+### 12_context_management/context-reducer-lab-lessons.md
+- Repo `context-reducer-lab` (`C:\Users\Oleh\Documents\GitHub\context-reducer-lab`), `README.md` — the "intent" rule, Promotion State ladder, working rules, Codex integration map.
+- `src/prompt_reduce.rs` — `enum ReductionAction { Preserved, Reduced, Omitted }`, `enum CandidateDisposition { ArtifactReplacement, OmitFromPrompt }`, candidate thresholds, decision/report rendering.
+- `src/lib.rs` — `struct OperationIntent { intent, replacement_policy, unsafe_to_replace_reason, useful_when, not_for }`, `direct_replacement_safe()`, `operation_intent(op)` classifier (file_discovery, distribution_counting, diff_orientation, …).
+- `src/prompt_economics.rs` — `ActionSignal::KeepSimpleTasksSimple`, variant scoring, promotion gates.
+- `reports/prompt-economics-compare-2026-06-11.md` — gate results (correctness 0.704 vs 0.377 baseline; `action_route_selection` 0.757). **Caveat:** the report states it is *deterministic proxy scoring over frozen prompts*, nominating variants for live-model execution — it does **not** promote runtime defaults by itself.
+- `reports/context-reducer-suite-2026-05-08.md`, `reports/codex-context-pack-canary-results-2026-05-08.md` (named in README) — the canary evidence that justified promoting `graphify_scout_pack` and rejecting weak status/worktree reducers.
+
+### 12_context_management/working-set-and-eviction.md
+- *Efficient Streaming Language Models with Attention Sinks* (StreamingLLM), Xiao et al., ICLR 2024 — arXiv:2309.17453; repo `mit-han-lab/streaming-llm`. **Honest limit:** evicted middle is unrecoverable; perplexity/streaming fix, not comprehension extension.
+- *H2O: Heavy-Hitter Oracle for Efficient Generative Inference of LLMs*, Zhang et al., NeurIPS 2023 — arXiv:2306.14048. **Caveat:** greedy attention-mass importance can mis-evict late-relevant tokens.
+- *SnapKV: LLM Knows What You Are Looking For Before Generation*, Li et al., NeurIPS 2024 — arXiv:2404.14469. **Caveat:** tuned for long-prompt/short-output; multi-turn drift.
+- *PyramidKV: Dynamic KV Cache Compression based on Pyramidal Information Funneling*, 2024 — arXiv:2406.02069. (Layer-wise budget; ~62.6 vs Full 65.0 in one comparison.)
+- *MemGPT: Towards LLMs as Operating Systems*, Packer et al., 2023 — arXiv:2310.08560. **Caveat:** function-calling reliability on small local models is the weak point; bad eviction loses info irrecoverably.
+- *Lost in the Middle: How Language Models Use Long Contexts*, Liu et al., TACL 2024 — arXiv:2307.03172; LangChain `LongContextReorder`. *Found in the Middle* (calibration), 2024 — arXiv:2406.16008.
+- *Retrieval Augmented Generation or Long-Context LLMs? A Comprehensive Study and Hybrid Approach* (Self-Route), Li et al., EMNLP 2024 — arXiv:2407.16833. **Caveat on local hardware:** small models lack usable long context *and* weak self-reflection → router itself unreliable.
+- Register allocation / demand paging: standard compiler & OS theory (graph-coloring spill cost; working-set model, LRU/LFU) — see [compilers](../14_systems_software_lessons/compilers.md) and [operating-systems](../14_systems_software_lessons/operating-systems.md).
+
+### 14_systems_software_lessons/operating-systems.md
+- **OSTEP — *Operating Systems: Three Easy Pieces*, Arpaci-Dusseau & Arpaci-Dusseau (free/legal edition).** On-disk: `Books/operating_systems/ostep_vm_paging.txt` (page table, present/valid/dirty/accessed bits, VPN→PFN translation, the per-reference cost), `ostep_vm_beyondphys.txt` (swap space, **present bit**, the **page-fault handler** control flow, **page-replacement policy**, the **10,000–100,000× disk-vs-memory** slowdown figure, **high/low watermarks + swap/page daemon**, "do work in the background"), `ostep_vm_tlbs.txt` (TLB as address-translation cache, the **~70%→~99% hit-rate** locality example, "make the common case fast", small-fast-cache trade-off, LRU replacement), `ostep_cpu_sched.txt` (FIFO/**SJF/STCF/RR**, **convoy effect**, **time slice / scheduling quantum**, **preemption**, amortization of switch cost, overlap, "no oracle" → predict from the recent past / MLFQ), `ostep_cpu_mechanisms.txt` (**limited direct execution**: the **trap instruction**, **system-call number**, **user vs kernel mode**, the **trap table installed at boot** as a privileged operation, `return-from-trap`, argument validation at the syscall boundary). Source URLs recorded in [_sources/book-acquisition.md](../_sources/book-acquisition.md).
+- **xv6 book** (`Books/operating_systems/xv6_book.txt`) — concrete implementation of the trap/syscall path and page-table code referenced above (MIT 6.S081, free edition).
+- **Frozen-LLM claims & caveats** (synthesis §3, with primary cites): **Huang et al., "Large Language Models Cannot Self-Correct Reasoning Yet" (arXiv 2310.01798)** — grounds the *external-controller* lesson (unaided self-correction worsens reasoning). ToT cost/quality (Game-of-24 4%→74%) and self-consistency plateau-by-N≈8 from the [§01](../01_inference_time_reasoning/chain-tree-graph-of-thought.md) sources; lost-in-the-middle / superlinear-context caveat from the [§06b](../06b_long_context_without_retraining/long-context-retrieval-and-recall.md) sources. *Caveat carried:* the paging↔RAG mapping is an analogy — retrieved chunks are approximate (no exact "present bit"), so RAG inherits retrieval-error and staleness modes the OS does not (see [§04 advanced-rag](../04_retrieval_augmentation/advanced-rag.md)).
+- **Prior art realizing the "external controller" pattern:** Cognos `evidence_fusion`→FusionVerdict and Wizard_Erasmus's controller, inventoried in [§15](../15_prior_art_local_repos/cognos.md).
+
+### 14_systems_software_lessons/linux-kernel.md
+- **eBPF.io, "What is eBPF? An Introduction and Deep Dive"** — `Books/linux_kernel/ebpf_what_is.txt`
+  (source URL https://ebpf.io/what-is-ebpf/). Primary source for hooks, the load-time
+  **verifier** (proves termination, bounds, finite complexity over *all* execution paths),
+  **JIT** to native speed, **maps** (hash/array/LRU/ring-buffer/LPM, per-CPU), **helper
+  calls** (stable allow-listed API), **tail calls** (`execve`-like context replacement),
+  hardening (read-only program memory, Spectre masking, constant blinding), and the
+  JavaScript-programmability analogy (safety + continuous delivery + JIT performance).
+- **Corbet, Rubini & Kroah-Hartman, *Linux Device Drivers, 3rd ed.* (LDD3), ch. 2 "Building
+  and Running Modules"** — `Books/linux_kernel/ldd3_ch02_modules.txt`. Source for the LKM
+  lifecycle: `insmod`/`rmmod`/`modprobe`, dependency resolution, the **kernel symbol table**,
+  `EXPORT_SYMBOL`/`EXPORT_SYMBOL_GPL`, and unresolved-symbol failure (the "hot-plug skill +
+  dependency-resolving registry" analogy).
+- **LDD3 ch. 3 "Char Drivers"** — `Books/linux_kernel/ldd3_ch03_char.txt`. Source for the
+  `file_operations` table and device-as-filesystem-node abstraction grounding the **VFS →
+  uniform retrieval** mapping.
+- **LDD3 ch. 1 "Introduction"** and **ch. 15 "Memory Mapping and DMA"** —
+  `Books/linux_kernel/ldd3_ch01_intro.txt`, `ldd3_ch15_memmap.txt`; **The Linux Kernel
+  Module Programming Guide (LKMPG)** — `Books/linux_kernel/lkmpg.txt`. Supporting detail on
+  module programming, kernel/user boundary, and memory mapping.
+- **Namespaces & RCU** are described here from standard kernel documentation and general
+  systems knowledge (the on-disk LDD3 chapters do not cover them in depth). *Caveat,
+  carried per §1:* the **RCU** and **namespace** mappings are design analogies grounded in
+  the documented semantics of those mechanisms, not in the on-disk excerpts; and the eBPF
+  **"verifier"** analogy is bounded — a kernel verifier proves *formal* termination/memory
+  safety on bytecode, whereas an LLM-skill "verifier" is necessarily an *empirical* admission
+  gate (smoke eval + schema + budget), catching regressions and contract violations but not
+  certifying correctness. The Huang et al. self-correction limit it answers is
+  **arXiv:2310.01798** ("Large Language Models Cannot Self-Correct Reasoning Yet").
+
+### 14_systems_software_lessons/compilers.md
+- Niklaus Wirth, *Compiler Construction* (Addison-Wesley 1996; revised 2017 ETH edition), on disk at
+  `Books/compilers/wirth_compiler_construction_1.txt` and `..._2.txt`. Drawn on: the five-phase
+  pipeline and type-checking as the 4th duty (Ch. 1); multipass (up to "70 [passes]… for PL/I") vs.
+  single-pass with "increases in speed by factors of several thousands" (Ch. 1); the **front-end/
+  back-end m×n→m+n** decoupling (Ch. 1, Fig. 1.2); Fortran "about 18 man years" / Algol 60 1960
+  foundations (Ch. 1); recursive-descent, lookahead-1, LL/LR (Ch. 4); attributed grammars / type rules
+  (Ch. 5); **register allocation and the optimization/front-back chapter** (Ch. 16); activation
+  records and the stack discipline (Ch. 12). Caveat carried in-text: Wirth's worked compiler
+  *renounces* sophisticated optimization (Preface) — the analogy borrows the *structure*, not a claim
+  that heavy passes always pay.
+- Robert Nystrom, *Crafting Interpreters*, "A Map of the Territory",
+  `Books/compilers/crafting_interpreters_map.txt`. Drawn on: pipeline-as-successive-representations;
+  scanning/parsing/binding/resolution/type-checking; **IR styles (CFG, SSA, CPS, three-address code)**
+  and the m×n→m+n IR argument (GIMPLE/RTL); **constant folding** worked example and the optimization
+  keyword list (constant propagation, CSE, dead-code elimination, strength reduction); single-pass vs.
+  tree-walk vs. transpile; **JIT + profiling hot-spots** (HotSpot). Caveat carried in-text: "many
+  successful languages have surprisingly few compile-time optimizations (Lua, CPython)."
+- Jack Crenshaw, *Let's Build a Compiler!* (1988), `Books/compilers/crenshaw_01_intro.txt`,
+  `..._02_expr.txt`, `..._05_control.txt`. Drawn on: the "cradle" minimal scaffold; single-character
+  tokens for early design ("if I can get a parser to recognize I-T-L, I can get it to do IF-THEN-ELSE");
+  recognize-errors-and-stop; and the **"FIRST make it run, THEN make it run fast"** discipline
+  (Kernighan, quoted Part I) — the build-the-simple-loop-first caveat.
+- Abdulaziz Ghuloum, *An Incremental Approach to Compiler Construction* (Scheme Workshop 2006),
+  `Books/compilers/ghuloum_incremental.txt`. Drawn on: the **incremental, test-first methodology**
+  ("every step yields a fully working compiler for a progressively expanding subset", §2.5–2.6);
+  free-variable / closure analysis as a resolution pass (§3.9); and the **"easy high-payoff" passes** —
+  copy propagation, constant folding, strength reduction, open-coding (§4.2). Also the framing that
+  compilers are wrongly "perceived to be magical artifacts… wizard-talk" — i.e., the pattern library is
+  more accessible than it looks. Register-allocation references therein: Chaitin, "Register allocation
+  & spilling via graph coloring," SIGPLAN '82.
+- Cross-corpus claims (cited where they appear above, with their caveats): Huang et al., *Large Language
+  Models Cannot Self-Correct Reasoning Yet*, arXiv:2310.01798 (unaided self-correction can worsen
+  reasoning — bounds the "passes as self-optimizer" idea); Zhou et al., *Least-to-Most Prompting*,
+  arXiv:2205.10625 (decomposition / parse-to-plan, +40–70% compositional); Gao et al., *PAL:
+  Program-Aided Language Models*, arXiv:2211.10435 (offload pure computation, like folding constants to
+  an interpreter); ACT-R production compilation (Anderson) as the cognitive basis for the JIT/PGO
+  compiled-reasoning-path 10–100× claim — see [cognitive-architectures.md](../13_cognitive_science_framings/cognitive-architectures.md).
+  The repo realizations (`record_procedure`, System-1/2 routing) are documented in §15.
+
+### 15_prior_art_local_repos/cognos.md
+- Repo: `C:/Users/Oleh/Documents/GitHub/Cognos` (C++17, CMake). Key paths cited above, all verified on disk.
+- `src/orchestration/team_orchestrator.h` — `IntuitiveRole`/`AnalyticRole`/`ActionExecutor`, `CognitiveBlackboard`, `ReviewStatus`, `MissionReport`, `PromptPrefixCache`.
+- `src/orchestration/evidence_fusion.h` — `FusionVerdict`, `FusionState` defaults, `EvidenceFusionEngine::fuse`.
+- `src/core/probability.h` + `probability.cpp:138-190` — `JaynesianConfidence`, `BeliefEngine`, `assess_action`.
+- `src/logic/problog_bridge.h` — `ProbLogBridge` (model eval, action & visual-scene assessment); `tools/problog_bridge.py`.
+- `src/memory/ontology_projection.h` — Φ:O→M operator; header cites Stryzhak, Yaremenko, Gorborukov (2025) on ontology-driven projection; `induce_hierarchy` uses Floyd-Warshall transitive closure + three-colour DFS acyclicity.
+- `docs/wizard_erasmus_to_cognos_cross_pollination_2026_05_13.md` — records the two-way borrowing between Cognos and Wizard_Erasmus.
+- E. T. Jaynes, *Probability Theory: The Logic of Science* (CUP, 2003) — the dB-evidence and plausible-reasoning foundation Cognos implements. **Caveat:** the fusion priors and `assess_action` coefficients are hand-tuned constants; Cognos provides the *mechanism* for calibration (eval runner, dB updates) but the repo does not demonstrate a closed empirical re-fitting loop, so treat the specific numbers as defaults, not measured optima.
+
+### 15_prior_art_local_repos/wizard-erasmus.md
+- Repo: `C:/Users/Oleh/Documents/GitHub/Wizard_Erasmus` (Python MCP server + hooks over a SQLite store; C++ `team_app` is a separate UI). All paths/symbols verified on disk.
+- `src/mcp/wizard_db_reasoning.py` — dB↔p↔Beta core (L13-58); hypotheses & calibration (L70-271); ACT-R procedures (L274-400, `compiled` at L311, prune at L353); SOAR impasses (L403-519).
+- `src/mcp/wizard_db_graph.py` — `spreading_activation` (L133, decay 0.7), `hebbian_strengthen` (L199, cap 5.0), `traverse_knowledge_graph`, `memory_centrality`.
+- `src/mcp/wizard_mcp_reasoning_tools.py` — `bayesian_confidence`, `multi_hypothesis`, `abductive_explain` (L458, IBE weights L572-578), `add_defeater`/`get_defeaters` (L748-791), `memory_revise`, `detect_impasse`, calibration tools.
+- `src/mcp/wizard_mcp_server.py` — `evidence_fusion` (L2827, "ported from Cognos EvidenceFusionEngine"), `assess_action` (L2897, "ported from Cognos `probability.cpp:138-190`"), `metacognitive_route` (L6068), `counterfactual_reason` (L6214), `experience_replay` (L6390), `analogical_transfer` (L7062, cites Gentner structure-mapping).
+- `src/mcp/wizard_mcp_memory_tools.py`, `wizard_db_working_memory.py`, `wizard_mcp_cognitive_tools.py`, `pulse_core.py`, and `src/mcp/*_hook.py` — memory, working-memory, context-prep, and the hook control layer.
+- Provenance & portability of the hook layer: `Cognos/docs/wizard_erasmus_to_cognos_cross_pollination_2026_05_13.md`.
+- Theory anchors the code names: E. T. Jaynes, *Probability Theory* (2003); J. Anderson, *ACT-R*; A. Newell, *SOAR / Unified Theories of Cognition* (1990); D. Gentner, "Structure-Mapping" (Cognitive Science, 1983); AGM belief revision (Alchourrón, Gärdenfors, Makinson, 1985). **Caveat:** several scores (complexity class, plausibility templates, fusion priors) are heuristic constants and the embedding path is optional — Wizard proves the *mechanisms* run and compose, not that each constant is empirically optimal; the calibration logs exist to close that loop but the repo does not yet ship the fitted result.
+
+### 15_prior_art_local_repos/context-reducer-lab.md
+- Repo: `C:/Users/Oleh/Documents/GitHub/context-reducer-lab` (Rust workspace; `README.md` states the operation-intent rule and promotion state). All paths/symbols verified on disk.
+- `src/lib.rs:238-410` — `OperationIntent` struct + `operation_intent()` policy table + `direct_replacement_safe()`.
+- `src/prompt_reduce.rs` — `reduce_prompt_packet` (L252), `ReductionAction` (L204), `CandidateDisposition` (L224), `prompt_turn_audit_from_sessions` (L666), `markdown_turn_audit_report` (L798), `estimate_serialized_text_tokens` (L50).
+- `src/context_pack.rs` — context-pack parser/renderer/replay scorer (`graphify_scout_pack`, `gsd2_artifact_pack`).
+- `src/prototype_first.rs` — `PrototypeFirstDecision`; `src/workflow_batch.rs` — `StepRecord`/`WorkflowSummary`; `src/prompt_economics.rs` — `VariantFamily`, `MetricSource::DeterministicProxy`, live-manifest task ids.
+- `cases/default_cases.json`, `cases/prompt_reduce_fixtures.json`, `cases/prototype_first_cases.json`; `reports/codex-context-pack-canary-results-2026-05-08.md` (the canary that justified promoting `graphify_scout_pack`), `reports/batch-programming-metrics-r3-2026-06-16.md`.
+- README "Promotion State" + "Codex Integration Map" — records which reducers were promoted into `codex-rs/context-pack`, `context-ops-impl`, `replacement-shadow`, `repo-context-scout`, `first-moves`. **Caveat:** the committed batch-programming/prompt-economics numbers are *deterministic proxies*, explicitly flagged in the README as canary shapes for paired live runs, not live model benchmarks; treat them as relative pre-screens, and note quality is saturated in these comparisons (the lab buys efficiency at equal quality, not higher quality).
+
+### 15_prior_art_local_repos/what-is-already-built-vs-missing.md
+- The three repos as cited in [cognos.md](cognos.md), [wizard-erasmus.md](wizard-erasmus.md), [context-reducer-lab.md](context-reducer-lab.md) — all file paths verified on disk.
+- `Cognos/docs/wizard_erasmus_to_cognos_cross_pollination_2026_05_13.md` — bidirectional port record establishing the two cognitive repos as one coherent, twice-validated reference implementation.
+- Cross-cutting bounds the gap analysis respects: J. Huang et al., "Large Language Models Cannot Self-Correct Reasoning Yet" (arXiv:2310.01798) — *unaided* self-correction can worsen logic; C. Snell et al., "Scaling LLM Test-Time Compute Optimally…" (arXiv:2408.03314) — test-time compute can beat a 14× larger model but the long-thinking variant needs training (boundary). **Caveat:** "proven" here means *demonstrated running in these repos*, not *benchmarked against SOTA on a public accuracy suite*; the missing evaluation-under-stacking (§18) is itself one of the listed gaps, so the coverage map states capability presence, not measured win-size.
+
+### 16_metaphors_and_analogies/jaynes-robot-inference-engine.md
+E. T. Jaynes, *Probability Theory: The Logic of Science* (Cambridge University Press, 2003) —
+on-disk `Books/JaynesProbabilityTheory.txt`, Ch. 1 "Plausible reasoning," esp. §1.4 (the robot), §1.7
+(the basic desiderata I, II, IIIa–c), §1.1 ("optimal processing of incomplete information"). Cox's
+theorem (R. T. Cox, "Probability, Frequency and Reasonable Expectation," *Am. J. Phys.* 14, 1946) is
+the result that turns the desiderata into the product/sum rules. The decibel/evidence scale and MaxEnt
+prior are developed in later Jaynes chapters and summarized in
+[jaynes-foundations](../08_probabilistic_bayesian_layer/jaynes-foundations.md).
+
+### 16_metaphors_and_analogies/physics-and-games.md
+- R. P. Feynman, R. B. Leighton, M. Sands, *The Feynman Lectures on Physics*, Vols. I–III —
+  on-disk `Books/Feynman Lectures on Physics  Volumes 1,2,3 - Feynman, Leighton and Sands.txt`;
+  Vol. I Ch. 26 (least time), Ch. 19 (least action), Vol. III Chs. 3 & 38 (probability *amplitudes*,
+  sum over paths). Path-integral formulation: R. P. Feynman, "Space-Time Approach to Non-Relativistic
+  Quantum Mechanics," *Rev. Mod. Phys.* 20, 367 (1948).
+- J. von Neumann & O. Morgenstern, *Theory of Games and Economic Behavior* (Princeton, 1944) —
+  on-disk `Books/Theory of Games - von Neiman and Morgenstern.txt`; Chs. 11–14, esp. §13.4 (saddle
+  points) and the minimax theorem.
+- X. Wang et al., "Self-Consistency Improves Chain of Thought Reasoning in Language Models,"
+  arXiv:2203.11171 (the path-ensemble in practice; +12–20%, plateau by N≈8).
+- C. Snell et al., "Scaling LLM Test-Time Compute Optimally…," arXiv:2408.03314 (compute-optimal
+  trajectory; small model beats 14× larger). **Caveat:** the o1/R1 "long thinking" variant of
+  test-time scaling needs *training* — a boundary case, not pure inference-time.
+- S. Dhuliawala et al., "Chain-of-Verification Reduces Hallucination…," arXiv:2309.11495 (external
+  adversarial check). **Caveat (mandatory):** J. Huang et al., "Large Language Models Cannot
+  Self-Correct Reasoning Yet," arXiv:2310.01798 — *unaided* self-criticism (the same weights as both
+  players) **worsens** reasoning; the game only pays off with an independent critic/oracle.
+
+### 16_metaphors_and_analogies/time-and-mind.md
+- H. Bergson, *Time and Free Will: An Essay on the Immediate Data of Consciousness* (1889; Eng.
+  trans. F. L. Pogson, 1910) — on-disk `Books/time-and-free-will-bergson.txt`; Ch. II "The Idea of
+  Duration" (homogeneous time vs. *durée*; the two multiplicities; "confusion of duration with
+  extensity… quality with quantity").
+- A. Camus, *The Myth of Sisyphus and Other Essays* (1942; Eng. trans. J. O'Brien) — on-disk
+  `Books/The Myth of Sisyphus and Other Essays - Albert Camus.txt`; "An Absurd Reasoning" (the absurd,
+  absurd walls, lucidity) and the closing "Myth of Sisyphus."
+- H. A. Simon, "A Behavioral Model of Rational Choice," *QJE* 69 (1955) — the operational theory of
+  **bounded rationality / satisficing** underlying Part B.
+- C. Snell et al., arXiv:2408.03314 (latency-aware/compute-optimal test-time scaling). **Caveat:**
+  the o1/R1 long-thinking gain needs *training*, a boundary case — more wall-clock alone has a ceiling
+  for a frozen model.
+- J. Huang et al., arXiv:2310.01798 — **mandatory caveat** for Part B: *unaided* self-correction
+  (endless looping with no external oracle) **worsens** reasoning; the abstain/escalate branch, not
+  more loops, is the correct response to an absurd wall.
+- Selective prediction / risk–coverage: see
+  [calibration-and-selective-eval](../18_evaluation_and_measurement/calibration-and-selective-eval.md)
+  for the conformal-prediction and accuracy-on-answered methodology that quantifies "lucid refusal."
+
+### 16_metaphors_and_analogies/inspiration-bank.md
+This bank aggregates and indexes — its primary sources are the docs it points to and the Books
+they cite. Consolidated:
+
+- **Books** (`Books/…`): Graves, *The Greek Myths*; *The Poetic Edda*; Castaneda, *Tales of
+  Power* (OCR, treated as fiction); Lem, *The Cyberiad* (*Kiберiада*, Ukrainian ed.); Carroll,
+  *Alice in Wonderland* (and *Through the Looking-Glass* for the Red Queen, by reference); Baum,
+  *The Wizard of Oz*; Feynman, *Lectures on Physics* (path integral, least action); von Neumann &
+  Morgenstern, *Theory of Games and Economic Behavior*; Bergson, *Time and Free Will* (durée);
+  Camus, *The Myth of Sisyphus*; Jaynes, *Probability Theory: The Logic of Science* (dB, MaxEnt).
+  Per-image line numbers are given in the narrative §16 docs that own each table.
+- **Cognitive science** (Table E): seeded from
+  [`research/_inbox/13_cognitive_science_framings.json`](../_inbox/13_cognitive_science_framings.json)
+  — Kahneman (System 1/2); Baars (Global Workspace); Minsky (*Society of Mind*); Friston
+  (free-energy / active inference); Anderson (ACT-R); Laird/Newell (SOAR); Simon (satisficing).
+  Representative papers from that inbox: *Reasoning on a Spectrum: Aligning LLMs to System 1 and
+  System 2* (arXiv 2502.12470); *Think More, Hallucinate Less* (arXiv 2501.01306).
+- **Systems software** (Table F): the synthesis §3D mappings, defined canonically in
+  [§14](../14_systems_software_lessons/operating-systems.md),
+  [§14 linux-kernel](../14_systems_software_lessons/linux-kernel.md), and
+  [§14 compilers](../14_systems_software_lessons/compilers.md), drawing on the
+  `Books/{operating_systems,linux_kernel,compilers}/` texts.
+- **Empirical numbers** quoted in caveat cells (N≈8 plateau, ReASC −70%, Game-of-24 4%→74%,
+  29–43% anti-steerability, ITI/steering, 10–100× procedure saving) are sourced and proven in
+  their respective technique docs — see [§01](../01_inference_time_reasoning/self-consistency-and-ensembles.md),
+  [§03](../03_activation_representation_engineering/representation-engineering-survey.md), and the
+  global synthesis A/C/G; this bank only *points* to them.
+
+### 18_evaluation_and_measurement/benchmarks-and-tasks.md
+- Hendrycks et al., *Measuring Massive Multitask Language Understanding* (MMLU), arXiv:2009.03300; **MMLU-Pro** arXiv:2406.01574; MMLU-Redux (label-error re-annotation). *Caveat:* saturated + web-contaminated + non-trivial label errors.
+- Cobbe et al., *Training Verifiers to Solve Math Word Problems* (GSM8K), arXiv:2110.14168; **GSM-Symbolic / GSM-NoOp**, Mirzadeh et al. (Apple), arXiv:2410.05229. *Caveat:* contaminated; perturbations reveal pattern-matching; pair with a symbolic variant.
+- Suzgun et al., *Challenging BIG-Bench Tasks and Whether CoT Can Solve Them* (BBH), arXiv:2210.09261 — canonical CoT-helps evidence.
+- Rein et al., *GPQA: A Graduate-Level Google-Proof Q&A Benchmark*, arXiv:2311.12022 — contamination/retrieval-resistant by construction; experts ~65-74%, web-equipped non-experts ~34%.
+- Chen et al., *Evaluating LLMs Trained on Code* (HumanEval / pass@k), arXiv:2107.03374; **EvalPlus** arXiv:2305.01210; **LiveCodeBench** (post-cutoff, contamination-free). Execution-grounded, no judge bias.
+- Zhou et al., *Instruction-Following Eval* (IFEval), arXiv:2311.07911 — deterministic checkers, no judge.
+- Bai et al., *LongBench*, arXiv:2308.14508; **RULER**, Hsieh et al., arXiv:2404.06654; Liu et al., *Lost in the Middle*, TACL 2024 — long-context recall + positional bias.
+- Liang et al., *Holistic Evaluation of Language Models* (HELM), arXiv:2211.09110; EleutherAI **lm-evaluation-harness**; Zheng et al., *Chatbot Arena*, arXiv:2403.04132.
+- Hendrycks et al., *MATH*, arXiv:2103.03874; Jimenez et al., *SWE-bench*, arXiv:2310.06770; Mialon et al., *GAIA*, arXiv:2311.12983 — harder/agentic targets.
+- General contamination treatment: data-contamination surveys + canary-string / membership-inference probes (e.g. Golchin & Surdeanu 2023, arXiv:2308.08493). *Caveat:* detection is imperfect; freshness (post-cutoff splits) is the most reliable guard.
+
+### 18_evaluation_and_measurement/ab-testing-and-ablations.md
+- McNemar (1947) — paired binary significance test on discordant pairs; standard for correct/incorrect flips between two models on the same items.
+- Wilcoxon (1945) signed-rank / paired *t*-test — paired continuous-metric significance; Efron & Tibshirani, *An Introduction to the Bootstrap* (1993) — paired bootstrap CIs for arbitrary metrics.
+- Huang, Chen, Mishra et al., *Large Language Models Cannot Self-Correct Reasoning Yet*, arXiv:2310.01798 — unaided self-correction can *worsen* reasoning; the canonical destructive-interference / non-additivity result for stacked self-refine loops.
+- Wang et al., *Self-Consistency Improves Chain of Thought Reasoning*, arXiv:2203.11171 — gains plateau (~N≈8), an empirical case of diminishing returns under stacking/scaling.
+- Mirzadeh et al. (Apple), *GSM-Symbolic*, arXiv:2410.05229 — large score swings from name/number perturbation, i.e. variance/robustness that single-run, single-seed evals hide.
+- Reproducibility / prompt-sensitivity literature: e.g. Sclar et al., *Quantifying Language Models' Sensitivity to Spurious Features in Prompt Design* (FormatSpread), arXiv:2310.11324 — multi-point swings from format/seed alone, motivating multi-seed reporting with CIs. *Caveat:* the magnitude is model- and task-specific; always measure it for your own setup rather than assuming a fixed band.
+- Repo (prior art): `Wizard_Erasmus` `analyze_git_diff` / `smart_test` and `Cognos` evidence-fusion verdicts — working per-change comparison gates against a prior baseline.
+
+### 18_evaluation_and_measurement/calibration-and-selective-eval.md
+- **Brier (1950)** — the proper scoring rule; **Murphy (1973)** — its reliability/resolution/uncertainty decomposition (why Brier > ECE for headline reporting).
+- **Guo, Pleiss, Sun, Weinberger, "On Calibration of Modern Neural Networks," ICML 2017, arXiv:1706.04599** — ECE, reliability diagrams, temperature scaling (~50% ECE cut, accuracy-preserving). *Caveat:* ECE is binning-dependent and not a proper rule.
+- **Naeini, Cooper, Hauskrecht (AAAI 2015)** — ECE / binning formalization; adaptive (equal-mass) binning and bin-free alternatives (ACE/KECE) address its binning sensitivity.
+- **Geifman & El-Yaniv, "Selective Classification for Deep Neural Networks," NeurIPS 2017**; **"SelectiveNet," ICML 2019** — risk-coverage curves, AURC, coverage@risk as the selective-prediction metrics.
+- **Tian et al., "Just Ask for Calibration," EMNLP 2023, arXiv:2305.14975** — verbalized-confidence calibration on RLHF models (~50% relative ECE cut). *Caveat:* clusters at round numbers; gameable.
+- **Farquhar, Kossen, Kuhn, Gal, "Detecting hallucinations using semantic entropy," *Nature* 630 (2024)** + **Kossen et al., "Semantic Entropy Probes," arXiv:2406.15927** — AUROC-of-confabulation-detection as the signal-ranking metric; SEP ~1/10 cost. *Caveat:* detects confabulation, not consistent falsehoods.
+- **Yadkori et al., "Mitigating LLM Hallucinations via Conformal Abstention," arXiv:2405.01563** — coverage-bound verification + abstention-rate. *Caveat:* coverage is marginal and shift-fragile; re-check under shift.
+- **Wen et al., "Know Your Limits: A Survey of Abstention in LLMs," TACL 2024** — selective prediction is only as good as the confidence signal it thresholds.
+- **Repo (prior art):** `Wizard_Erasmus/src/mcp/wizard_mcp_reasoning_tools.py` — `calibration_stats` / `resolve_calibration` + `log_calibration` (live Brier-style ledger).
+
+### 18_evaluation_and_measurement/cost-quality-and-latency-eval.md
+- **Chen, Zaharia & Zou, *FrugalGPT*, arXiv:2305.05176** — cost-quality frontier construction; up to −98% cost at equal/better accuracy on favorable datasets. *Caveat:* frontier is dataset-specific and depends on a calibrated scorer; not portable.
+- **Snell, Lee, Xu, Kumar, *Scaling LLM Test-Time Compute Optimally Can Be More Effective than Scaling Model Parameters*, arXiv:2408.03314** — compute-optimal / iso-cost comparison; test-time compute can beat a ~14× larger model on a subset of problems. *Caveat:* the o1/R1 "long-thinking" variant needs *training* (boundary note); the win is problem-dependent.
+- **Wang et al., *Self-Consistency*, arXiv:2203.11171** — the accuracy-vs-samples curve with a plateau (~N≈8); the canonical falling-ROI example.
+- **Adaptive self-consistency / early-stopping (ReASC-style; e.g. Aggarwal et al., "Let's Sample Step by Step / Adaptive-Consistency," EMNLP 2023, arXiv:2305.11860)** — same quality at large token savings (~−70%); the frontier-bending result.
+- **Liang et al., *HELM*, arXiv:2211.09110** — efficiency/cost reported *alongside* accuracy as first-class metrics (the multi-axis discipline).
+- Serving/latency context: **Kwon et al., *vLLM / PagedAttention*, SOSP 2023, arXiv:2309.06180** — TTFT/throughput depend on the serving stack; latency numbers require a named stack + hardware.
+- Repo (prior art): `context-reducer-lab` prompt-economics results (`docs/token-saving-tools/…`) — billable-token deltas at equal quality, this methodology applied to context reduction. *Caveat (from that work):* efficiency wins were measured at *saturated* quality — equal-quality cost cuts, not quality gains.
+
+### 18_evaluation_and_measurement/regression-harness.md
+- **Zheng et al., *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*, NeurIPS 2023, arXiv:2306.05685** — LLM-judge agrees with humans near human-human levels; documents **position bias** and **verbosity bias** and the order-swapping mitigation. *Caveat:* biases are real and must be controlled.
+- **Dubois et al., *Length-Controlled AlpacaEval*, arXiv:2404.04475** + **Arena-Hard** — explicit correction for the judge's **length/verbosity bias**.
+- **Panickssery, Bowman, Feng, *LLM Evaluators Recognize and Favor Their Own Generations*, arXiv:2404.13076** — **self-preference bias**; never let a model solely judge its own outputs.
+- **Chen et al., *HumanEval*, arXiv:2107.03374** + **EvalPlus, arXiv:2305.01210** — execution-grounded, judge-free golden checks (and why thin test suites let bugs pass).
+- **Zhou et al., *IFEval*, arXiv:2311.07911** — deterministic programmatic constraint checkers for the golden set.
+- **Snapshot-testing practice** — Jest snapshots / `cargo insta` (`insta` Rust crate) / approval testing: record-output-and-diff applied to generation; "regression test per fixed bug" is standard SE discipline.
+- Bias survey context: **Zheng et al. above + "LLMs as judges" surveys (e.g. Gu et al. 2024, arXiv:2411.15594)** — position/verbosity/self-preference/style biases catalogued; mitigations = pairwise scoring, order-swap, length-control, independent judge, reference rubric, sampled human cross-check. *Caveat:* judges are themselves miscalibrated and can miss factual errors — keep deterministic checks dominant.
+- **Repo (prior art):** `Wizard_Erasmus` `smart_test` + `analyze_git_diff` gate and `record_procedure` (per-change regression gate); `context-reducer-lab` fixture-based variant comparison harness (`docs/token-saving-tools/…`).

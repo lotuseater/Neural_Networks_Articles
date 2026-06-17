@@ -1,0 +1,313 @@
+{
+  "key": "decoding_and_speed",
+  "title": "Decoding-time Methods & Speed",
+  "area": "Decoding-time Methods & Speed (a decoding-controller layer around a frozen local LLM)",
+  "summary": "Decoding-time control is the cheapest, most local-friendly lever: it wraps a frozen model with logic that changes HOW tokens are drafted, verified, ranked, and constrained — never the weights. Two distinct payoffs. SPEED (lossless, same output distribution): speculative/self-speculative decoding, Medusa/EAGLE multi-head drafters, lookahead/Jacobi parallel decoding, plus serving-layer wins — PagedAttention/vLLM, KV-cache eviction (H2O, StreamingLLM sinks), and prompt/prefix caching — which raise throughput and shrink memory without touching quality. QUALITY-without-training: DoLa and contrastive decoding cut hallucination/incoherence essentially for free by subtracting a weaker distribution; constrained decoding (XGrammar/llguidance/Outlines) makes structured output 100% valid at near-zero overhead; best-of-N + reranking and good samplers (min-p, typical) trade a little compute for noticeably better answers. Honest caveats: speculative methods give ZERO speedup (often slowdown) at large batch sizes or when draft acceptance is low; KV eviction degrades long-context recall (\"lost in the middle\"); best-of-N multiplies latency linearly; and CFG/contrastive can over-steer and hurt fluency if the guidance strength is too high. The right \"extra layer\" is a configurable decoding controller that picks sampler, constraint, draft strategy, and N per request.",
+  "techniques": [
+    {
+      "name": "Speculative decoding (draft + verify)",
+      "what": "A small/cheap draft model proposes K tokens; the big model verifies them in one parallel forward pass, accepting the longest correct prefix.",
+      "when_it_helps": "Single-stream / low-batch local inference (latency-bound), where the big model's forward pass is memory-bandwidth-bound and has spare compute. Best when draft acceptance is high (similar tokenizer/family).",
+      "quality": "LOSSLESS — exact same output distribution as the target model (rejection sampling guarantees it). Quality unchanged; only speed changes. Typical 2-3x wall-clock speedup. LIMIT/negative: near-zero or NEGATIVE speedup at large batch sizes (the verify pass becomes compute-bound), and when the draft model is poorly aligned (low acceptance rate) the verification overhead dominates.",
+      "cost": "Needs a second (draft) model in VRAM. Extra memory; net latency win only when accepted-token-per-verify is high. Tunable draft length K.",
+      "augmentation_idea": "Decoding-controller layer that pairs the frozen target with a tiny same-family draft model (e.g. 1B drafting a 7-8B), auto-tunes draft length K from a running acceptance-rate estimate, and disables itself when batch size is high or acceptance drops below a threshold.",
+      "sources": [
+        {
+          "title": "Fast Inference from Transformers via Speculative Decoding (Leviathan et al.)",
+          "url": "https://arxiv.org/abs/2211.17192"
+        },
+        {
+          "title": "Accelerating LLM Decoding with Speculative Sampling (DeepMind)",
+          "url": "https://arxiv.org/abs/2302.01318"
+        }
+      ]
+    },
+    {
+      "name": "Self-speculative decoding (one model, skip layers to draft)",
+      "what": "Use the SAME model as its own drafter by skipping a subset of layers (early-exit / layer-dropping) to cheaply draft, then verify with the full stack — no separate draft model.",
+      "when_it_helps": "Local setups where you can't afford a second model in VRAM but still want speculative gains.",
+      "quality": "Lossless verification (same guarantee). Speedup ~1.3-2x, lower than a good external drafter because the skip-layer draft is weaker (lower acceptance). LIMIT: gains depend on which layers can be skipped without wrecking acceptance; tuning per-model.",
+      "cost": "No extra model memory. Some bubble overhead managing the skip/verify schedule.",
+      "augmentation_idea": "A self-draft mode in the controller: a layer-skip schedule learned offline (cheap, no weight change) that the frozen model uses to draft itself, used when VRAM is too tight for a separate draft model.",
+      "sources": [
+        {
+          "title": "Draft & Verify: Lossless LLM Acceleration via Self-Speculative Decoding",
+          "url": "https://arxiv.org/abs/2309.08168"
+        }
+      ]
+    },
+    {
+      "name": "Medusa (multi-head parallel drafting)",
+      "what": "Bolt several lightweight 'Medusa heads' onto the frozen model's last hidden state to predict tokens at positions t+1, t+2, ... in parallel, then tree-verify candidate continuations in one pass.",
+      "when_it_helps": "When you can afford a tiny one-time head-training step (heads only — base frozen) and want a self-contained accelerator with no separate draft model.",
+      "quality": "Lossless with typical-acceptance verification (or near-lossless 'typical' mode). ~2-3x speedup. LIMIT: the heads ARE trained (small, cheap, base stays frozen) — so it's not purely zero-training; acceptance of far-future heads is low.",
+      "cost": "One-time cheap head training on a small dataset; small extra params + tree-attention bookkeeping at decode.",
+      "augmentation_idea": "Treat Medusa heads as a detachable 'turbo' adapter on the frozen model: train heads once offline, ship as an optional plugin the controller loads when latency matters; base weights never touched.",
+      "sources": [
+        {
+          "title": "Medusa: Simple LLM Inference Acceleration with Multiple Decoding Heads",
+          "url": "https://arxiv.org/abs/2401.10774"
+        }
+      ]
+    },
+    {
+      "name": "EAGLE / EAGLE-2 / EAGLE-3 (feature-level autoregressive drafting)",
+      "what": "A tiny draft head autoregresses at the FEATURE (hidden-state) level, not the token level, optionally with a dynamic draft tree (EAGLE-2) and multi-layer feature fusion + direct token prediction (EAGLE-3). Verified by the frozen target.",
+      "when_it_helps": "Current SOTA speculative accelerator for local single-stream inference; widely integrated in vLLM/SGLang.",
+      "quality": "Lossless. EAGLE-3 reports up to ~6.5x speedup (~1.4x over EAGLE-2). LIMIT: requires training a small draft module (base frozen); like all speculative methods, gains shrink at high batch; tree verification adds complexity.",
+      "cost": "Small one-time draft-head training; modest extra VRAM for the head + tree attention. Drop-in via vLLM/SGLang.",
+      "augmentation_idea": "Make EAGLE-3 the default 'fast lane' in the controller for any frozen local model that has a pretrained EAGLE head available; fall back to plain speculative or no-spec when batch is large.",
+      "sources": [
+        {
+          "title": "EAGLE-3: Scaling up Inference Acceleration via Training-Time Test",
+          "url": "https://arxiv.org/abs/2503.01840"
+        },
+        {
+          "title": "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty",
+          "url": "https://arxiv.org/abs/2401.15077"
+        },
+        {
+          "title": "EAGLE-2: Faster Inference with Dynamic Draft Trees",
+          "url": "https://arxiv.org/abs/2406.16858"
+        }
+      ]
+    },
+    {
+      "name": "Lookahead / Jacobi parallel decoding",
+      "what": "Reframes autoregressive decoding as fixed-point (Jacobi) iteration: guess several future tokens, refine in parallel, and harvest/verify n-grams directly with the SAME model — no draft model or extra data store.",
+      "when_it_helps": "Local single-model setups with spare FLOPs (e.g. a GPU underutilized at batch=1), especially structured/repetitive text like code.",
+      "quality": "Lossless (verification preserves the distribution). ~1.5-1.8x on chat, up to ~4x on code with multi-GPU strong scaling. LIMIT: trades extra FLOPs for latency — only wins when compute is idle; weaker on free-form prose than on repetitive text.",
+      "cost": "Higher FLOPs per step (more parallel guesses); no extra model/memory. Pure decoding-algorithm swap.",
+      "augmentation_idea": "A no-extra-model 'fast lane' the controller can switch on for code/structured generation where Jacobi n-gram harvesting pays off, off for short prose where overhead dominates.",
+      "sources": [
+        {
+          "title": "Break the Sequential Dependency of LLM Inference Using Lookahead Decoding",
+          "url": "https://arxiv.org/abs/2402.02057"
+        },
+        {
+          "title": "LMSYS: Lookahead Decoding blog",
+          "url": "https://lmsys.org/blog/2023-11-21-lookahead-decoding/"
+        }
+      ]
+    },
+    {
+      "name": "PagedAttention / vLLM (KV-cache paging + continuous batching)",
+      "what": "Stores the KV cache in non-contiguous fixed-size 'pages' (like OS virtual memory), eliminating fragmentation and enabling prefix sharing + continuous batching.",
+      "when_it_helps": "Any time you serve more than one request, run agents with shared system prompts, or hit VRAM limits with long contexts on consumer GPUs.",
+      "quality": "Lossless (pure memory management). Up to ~24x throughput vs naive HF serving; lets you fit bigger batches/longer contexts in the same VRAM. LIMIT: single-request batch=1 latency benefit is small — it's a throughput/memory win, not a per-token-latency win.",
+      "cost": "Adoption cost only (use vLLM/SGLang as the runtime). Near-zero runtime overhead; slight page-table bookkeeping.",
+      "augmentation_idea": "Run the frozen model under vLLM as the serving substrate so the controller gets prefix caching, continuous batching, and big-context fit for free; share KV pages across an agent's repeated system prompt.",
+      "sources": [
+        {
+          "title": "Efficient Memory Management for LLM Serving with PagedAttention (vLLM)",
+          "url": "https://arxiv.org/abs/2309.06180"
+        }
+      ]
+    },
+    {
+      "name": "KV-cache eviction: H2O (Heavy-Hitter Oracle) & StreamingLLM (attention sinks)",
+      "what": "Shrink the KV cache during decode. H2O keeps a small set of high-cumulative-attention 'heavy hitter' tokens + a recent window. StreamingLLM keeps the first few 'attention-sink' tokens + a sliding recent window for unbounded streaming.",
+      "when_it_helps": "Long-context or never-ending streaming generation on memory-constrained local hardware; chat that runs past the trained context length.",
+      "quality": "Near-lossless for the kept content; large memory/throughput savings (StreamingLLM enables effectively infinite-length streaming; H2O cuts cache several-fold). NEGATIVE/LIMIT: evicted tokens are gone — recall of mid-context facts degrades ('lost in the middle'); StreamingLLM keeps fluency but does NOT extend the effective context (it forgets the dropped middle); H2O's importance estimate can mispredict for retrieval-heavy tasks.",
+      "cost": "Cheap per-step scoring (H2O) or fixed positions (StreamingLLM). No training. Built into many runtimes.",
+      "augmentation_idea": "A memory-budget knob in the controller: enable StreamingLLM sinks for long open-ended chat and H2O-style eviction under VRAM pressure — but auto-disable for retrieval/long-doc QA where mid-context recall matters, routing those to full cache or RAG instead.",
+      "sources": [
+        {
+          "title": "H2O: Heavy-Hitter Oracle for Efficient Generative Inference",
+          "url": "https://arxiv.org/abs/2306.14048"
+        },
+        {
+          "title": "Efficient Streaming LMs with Attention Sinks (StreamingLLM)",
+          "url": "https://arxiv.org/abs/2309.17453"
+        }
+      ]
+    },
+    {
+      "name": "Prompt / prefix (KV) caching",
+      "what": "Cache the KV states of a shared prefix (system prompt, few-shot block, long document) so repeated requests skip re-prefilling it.",
+      "when_it_helps": "Agents/RAG with a large fixed system prompt or document reused across many calls; multi-turn chat.",
+      "quality": "Lossless. Big latency cut on the prefill phase (often the dominant cost for long prompts). LIMIT: only helps when prefixes actually repeat; cache invalidation on any prefix change; uses VRAM to hold cached prefixes.",
+      "cost": "VRAM for cached prefixes; trivial compute. Native in vLLM/SGLang (automatic prefix caching), llama.cpp slot caching.",
+      "augmentation_idea": "Controller arranges every request as [stable cached prefix] + [variable suffix] so the frozen model never re-prefills the system/doc block; pin hot prefixes in cache.",
+      "sources": [
+        {
+          "title": "Efficient Memory Management for LLM Serving with PagedAttention (prefix sharing)",
+          "url": "https://arxiv.org/abs/2309.06180"
+        }
+      ]
+    },
+    {
+      "name": "DoLa (Decoding by Contrasting Layers)",
+      "what": "Contrast the final-layer next-token logits against a 'premature' earlier layer's logits (factual knowledge is more localized in later layers), amplifying mature factual signals.",
+      "when_it_helps": "Factual QA / reducing hallucination on a frozen model with NO external knowledge and NO fine-tuning — almost free.",
+      "quality": "Improves factuality/truthfulness (TruthfulQA, factual recall) with the SAME model and weights. LIMIT: helps factual tasks more than reasoning; gains are modest, not a hallucination cure; needs access to intermediate-layer logits (easy locally, harder via closed APIs); premature-layer choice matters.",
+      "cost": "Essentially one extra logit projection from a chosen early layer per step — tiny compute, no extra model, no training.",
+      "augmentation_idea": "A 'factual mode' toggle in the controller that turns on DoLa-style layer contrast for knowledge/QA prompts on the local frozen model; off for creative writing.",
+      "sources": [
+        {
+          "title": "DoLa: Decoding by Contrasting Layers Improves Factuality",
+          "url": "https://arxiv.org/abs/2309.03883"
+        },
+        {
+          "title": "Official DoLa implementation (GitHub)",
+          "url": "https://github.com/voidism/DoLa"
+        }
+      ]
+    },
+    {
+      "name": "Contrastive decoding (expert vs amateur)",
+      "what": "Subtract a small 'amateur' model's log-probs from the large 'expert' model's, keeping tokens the expert prefers but the amateur does not — suppressing generic/degenerate text.",
+      "when_it_helps": "Open-ended generation and some reasoning; reduces repetition and boilerplate without training.",
+      "quality": "Improves coherence/diversity and some reasoning benchmarks. LIMIT/negative: can over-penalize and produce odd tokens if the contrast strength (alpha/plausibility constraint) is mis-set; the original method needs a second (amateur) model; benefits are task-dependent.",
+      "cost": "Two forward passes (expert + small amateur) per step — extra small-model compute, modest. No training.",
+      "augmentation_idea": "Pair the frozen target with a tiny same-family amateur in the controller; expose alpha as a quality knob, defaulting to a conservative plausibility constraint to avoid degenerate tokens.",
+      "sources": [
+        {
+          "title": "Contrastive Decoding: Open-ended Text Generation as Optimization",
+          "url": "https://arxiv.org/abs/2210.15097"
+        }
+      ]
+    },
+    {
+      "name": "Constrained / guided decoding (grammars, JSON-schema, regex)",
+      "what": "Mask the logits each step to only tokens allowed by a grammar/regex/JSON-schema, guaranteeing structurally valid output. Engines: XGrammar, llguidance, Outlines.",
+      "when_it_helps": "ANY structured output — tool calls, JSON, SQL, function args, classification labels — from a frozen model; agentic pipelines that must parse the output.",
+      "quality": "100% structural validity (eliminates parse failures); can also raise task accuracy by removing format errors. LIMIT/negative: a too-tight grammar can FORCE wrong-but-valid content and occasionally hurt reasoning (over-constraining truncates the model's natural distribution); doesn't fix semantic correctness, only shape.",
+      "cost": "Near-zero per-token overhead with modern engines — XGrammar ~under 40us/token, llguidance ~50us/token; precompute/cache the grammar automaton. No training. Default backend in vLLM/SGLang/TensorRT-LLM.",
+      "augmentation_idea": "Make schema-constrained decoding the default output layer for all tool/JSON calls from the local model; let the model 'think' free-form first, THEN switch the controller into constrained mode for the final structured span (avoids over-constraining reasoning).",
+      "sources": [
+        {
+          "title": "XGrammar: Flexible and Efficient Structured Generation Engine",
+          "url": "https://arxiv.org/abs/2411.15100"
+        },
+        {
+          "title": "Outlines: Efficient Guided Generation for LLMs",
+          "url": "https://arxiv.org/abs/2307.09702"
+        },
+        {
+          "title": "llguidance (Microsoft, Rust Earley-parser constrained decoding)",
+          "url": "https://github.com/guidance-ai/llguidance"
+        }
+      ]
+    },
+    {
+      "name": "Best-of-N + reranking (and self-consistency)",
+      "what": "Sample N candidate generations and pick the best by a scorer — a reward/verifier model, majority vote (self-consistency for reasoning), or the model's own log-prob/confidence.",
+      "when_it_helps": "Reasoning/math/code where a verifiable or rankable answer exists; the canonical cheap 'test-time compute' quality boost on a frozen model.",
+      "quality": "Reliable, often large accuracy gains (self-consistency strongly improves chain-of-thought math). LIMIT/negative: cost is LINEAR in N (Nx latency/tokens); 'reward hacking' if the reranker is weak; diminishing returns past moderate N; needs a good verifier or a votable answer format.",
+      "cost": "N independent generations — N x compute/latency (parallelizable across a batch). No training if you reuse the model's own scoring.",
+      "augmentation_idea": "An adaptive best-of-N layer: the controller raises N only for hard/uncertain prompts (gated by output entropy or a cheap difficulty estimate), uses self-consistency voting for math and a small reranker for open-ended answers, and runs the N samples as one batch under vLLM to hide latency.",
+      "sources": [
+        {
+          "title": "Self-Consistency Improves Chain of Thought Reasoning",
+          "url": "https://arxiv.org/abs/2203.11171"
+        },
+        {
+          "title": "Scaling LLM Test-Time Compute Optimally (best-of-N vs revisions)",
+          "url": "https://arxiv.org/abs/2408.03314"
+        }
+      ]
+    },
+    {
+      "name": "Samplers: min-p, typical, eta/epsilon, beam search",
+      "what": "Truncation/search strategies over the next-token distribution. min-p keeps tokens above a fraction of the top token's prob (confidence-adaptive); typical sampling targets tokens near the expected information content; beam search keeps top-k sequences.",
+      "when_it_helps": "min-p: creative/high-temperature generation that stays coherent. typical: reduces degeneration/repetition. beam: short, high-precision deterministic outputs (translation, constrained answers).",
+      "quality": "min-p gives better quality+diversity at high temperature than top-p (ICLR 2025; human-preferred). LIMIT/negative: beam search hurts open-ended diversity and causes blandness/repetition on long generation; no sampler 'adds knowledge' — they only reshape the existing distribution; min-p/typical thresholds need light tuning per model.",
+      "cost": "Effectively free (a logit transform per step). beam search costs ~beam-width x compute. No training.",
+      "augmentation_idea": "A per-task sampler-selection layer: min-p for creative, typical for chat, greedy/beam for extraction/translation — chosen automatically by task tag, replacing a one-size-fits-all top-p default.",
+      "sources": [
+        {
+          "title": "Turning Up the Heat: Min-p Sampling (ICLR 2025)",
+          "url": "https://arxiv.org/abs/2407.01082"
+        },
+        {
+          "title": "Typical Decoding for Natural Language Generation",
+          "url": "https://arxiv.org/abs/2202.00666"
+        }
+      ]
+    },
+    {
+      "name": "Classifier-Free Guidance (CFG) for text",
+      "what": "Borrowed from diffusion: extrapolate between the conditional logits (with the prompt) and the unconditional logits (without), amplifying prompt adherence: logit = uncond + gamma*(cond - uncond).",
+      "when_it_helps": "When the frozen model ignores instructions/constraints and you want stronger prompt-following without fine-tuning.",
+      "quality": "Improves prompt adherence and instruction-following; can act like a free 'effective scale-up'. LIMIT/negative: too-high guidance gamma degrades fluency/coherence and amplifies artifacts; requires a second (unconditional) forward pass; gains are uneven across tasks.",
+      "cost": "Two forward passes per step (cond + uncond) — ~2x compute, no extra model, no training. gamma is a single knob.",
+      "augmentation_idea": "A 'follow-the-prompt-harder' knob in the controller using text CFG, applied with a conservative gamma when instruction adherence is critical (system-prompt compliance, safety constraints), off otherwise to save the 2x compute.",
+      "sources": [
+        {
+          "title": "Stay on Topic with Classifier-Free Guidance (text CFG)",
+          "url": "https://arxiv.org/abs/2306.17806"
+        }
+      ]
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "url": "https://arxiv.org/abs/2211.17192",
+      "why": "Canonical lossless draft+verify speedup — the foundation of every speculative method; read for the rejection-sampling correctness proof and the batch-size caveat."
+    },
+    {
+      "title": "EAGLE-3: Scaling up Inference Acceleration via Training-Time Test",
+      "url": "https://arxiv.org/abs/2503.01840",
+      "why": "Current SOTA speculative accelerator (~6.5x), the one to actually deploy locally via vLLM/SGLang; supersedes Medusa/EAGLE-1/2 for the speed lane."
+    },
+    {
+      "title": "DoLa: Decoding by Contrasting Layers Improves Factuality",
+      "url": "https://arxiv.org/abs/2309.03883",
+      "why": "The flagship 'quality for free' method — cuts hallucination on a frozen model with one extra layer projection, no training, no retrieval. Directly the 'extra layer' framing."
+    },
+    {
+      "title": "XGrammar: Flexible and Efficient Structured Generation Engine",
+      "url": "https://arxiv.org/abs/2411.15100",
+      "why": "Near-zero-overhead constrained decoding (~40us/token), default backend across vLLM/SGLang/TensorRT-LLM — the production answer for valid JSON/tool calls from any frozen model."
+    },
+    {
+      "title": "Efficient Memory Management for LLM Serving with PagedAttention (vLLM)",
+      "url": "https://arxiv.org/abs/2309.06180",
+      "why": "The serving substrate that gives prefix caching, continuous batching, and big-context fit for free; the runtime the whole decoding-controller should sit on."
+    },
+    {
+      "title": "Self-Consistency Improves Chain of Thought Reasoning",
+      "url": "https://arxiv.org/abs/2203.11171",
+      "why": "The canonical best-of-N/voting test-time-compute boost — biggest no-training accuracy gain on reasoning, with an honest linear-cost tradeoff."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. The decoding-controller abstraction: one configurable layer over a frozen model (sampler + constraint + draft strategy + N), chosen per request",
+    "2. Speed lane I — speculative family: plain spec, self-speculative, Medusa, EAGLE-1/2/3; the lossless guarantee and the batch-size / acceptance-rate caveats",
+    "3. Speed lane II — parallel decoding: lookahead / Jacobi (extra FLOPs for latency, code vs prose)",
+    "4. Speed lane III — serving & memory: PagedAttention/vLLM, prefix/prompt caching, KV eviction (H2O, StreamingLLM) and where eviction hurts recall",
+    "5. Quality lane I — contrastive methods: DoLa (layer contrast) and contrastive decoding (expert/amateur); when they over-steer",
+    "6. Quality lane II — constrained decoding: XGrammar/llguidance/Outlines; 100% valid structure, the over-constraining risk, think-then-constrain pattern",
+    "7. Quality lane III — search & sampling: best-of-N + reranking + self-consistency, beam search, min-p/typical, text CFG; cost-vs-gain table",
+    "8. Cost/latency cheat-sheet: per-technique ms/token, extra VRAM, training-required?, lossless? local-friendliness rating",
+    "9. Composition & routing: which techniques stack safely (e.g. EAGLE + constrained + min-p) and which conflict; an adaptive router gated on task tag + entropy",
+    "10. Negative results & honest limits: spec at high batch, eviction recall loss, best-of-N linear cost, CFG/contrastive over-steering"
+  ],
+  "metaphors_or_framings": [
+    "The decoding controller as an 'OS scheduler' for token generation: it pages KV memory (PagedAttention), caches hot prefixes, and picks a drafting policy the way an OS picks a CPU schedule — frozen model = fixed hardware, controller = the kernel.",
+    "Speculative decoding as 'guess-and-check with a junior analyst': a cheap intern drafts, the expert verifies in bulk; you only pay the expert once per batch of guesses, and the answer is provably identical to the expert working alone.",
+    "DoLa / contrastive decoding as 'noise-cancelling headphones for hallucination': subtract the dumb/early signal so the mature factual signal stands out — purely a difference operation, no new information added.",
+    "Constrained decoding as 'rails on a bowling lane': the model still throws the ball (chooses among allowed tokens) but cannot land in the gutter (invalid structure) — shape guaranteed, aim still the model's job.",
+    "Best-of-N as 'test-time compute = a dimmer switch on intelligence': turn N up on hard prompts, down on easy ones — buying quality in linear, controllable increments without ever touching weights.",
+    "Text CFG as a 'contrast knob on prompt-following': gamma sharpens adherence the way a contrast slider sharpens an image — and, like contrast, too much makes it garish (incoherent)."
+  ],
+  "cross_links": [
+    "OS paging: PagedAttention is explicitly virtual-memory-for-KV (pages, fragmentation, sharing) — the same demand-paging logic, and prefix caching is page-level copy-on-write sharing.",
+    "Compilers / formal languages: constrained decoding is a CFG/regex automaton (Earley parser in llguidance, pushdown automaton in XGrammar) masking the token alphabet — parsing theory applied to generation.",
+    "Diffusion models: classifier-free guidance and the cond/uncond extrapolation come straight from image diffusion, transplanted to logits.",
+    "Speculative execution in CPUs: draft+verify is branch-prediction/speculative execution — do work ahead on a guess, commit only the verified prefix, squash the rest.",
+    "Numerical methods: lookahead decoding is literally Jacobi fixed-point iteration on the autoregressive map — solving a nonlinear system in parallel.",
+    "Bayesian / Jaynes: best-of-N reranking and self-consistency are Monte-Carlo marginalization over the reasoning-path latent — voting approximates the posterior over answers; min-p is a confidence-adaptive truncation of that posterior.",
+    "Retrieval/RAG (other research areas): DoLa and constrained decoding are the no-external-knowledge counterparts to RAG — overlapping anti-hallucination layers that should be composed, not chosen exclusively; KV eviction's recall loss is exactly where RAG must take over."
+  ],
+  "open_questions": [
+    "Composition safety: does stacking EAGLE-3 (speculative) UNDER DoLa or contrastive decoding break the lossless guarantee (the draft must match a contrasted distribution)? Which quality methods are compatible with which speed methods, and which silently conflict?",
+    "Adaptive routing signal: what cheap, reliable per-request signal (output entropy, draft acceptance rate, a tiny difficulty classifier) should the controller use to set N, draft length, sampler, and whether to enable DoLa/CFG — without a second expensive pass?",
+    "Constrained-decoding accuracy tax: how often does grammar masking force valid-but-wrong content or hurt reasoning, and does the 'think free-form, then constrain only the final span' pattern fully remove that tax?",
+    "KV eviction vs long-context recall: can H2O/StreamingLLM be made retrieval-safe (e.g. eviction + a fallback re-read or RAG trigger) so the memory win doesn't cost mid-context facts on local hardware?",
+    "Local-hardware reality check: which of these actually net-win on a single consumer GPU (batch=1, limited VRAM) vs only paying off on multi-GPU/high-throughput servers — especially Jacobi (FLOPs-hungry) and best-of-N (latency-linear)?",
+    "Self-speculative / layer-skip without ANY training: how much speedup is achievable from skip schedules found purely offline (no weight change), keeping the 'frozen model' constraint strict?"
+  ]
+}

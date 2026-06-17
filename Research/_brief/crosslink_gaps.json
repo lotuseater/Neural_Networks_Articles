@@ -1,0 +1,2142 @@
+[
+  {
+    "edit_doc": "00_overview/cost-quality-cheatsheet.md",
+    "add_link_to": "18_evaluation_and_measurement/cost-quality-and-latency-eval.md",
+    "hint": "tokens/$/latency accounting, Pareto front, the ROI-cheatsheet methodology made r"
+  },
+  {
+    "edit_doc": "00_overview/taxonomy-map.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "00_overview/the-thesis.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "00_overview/the-thesis.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "00_overview/the-thesis.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "add_link_to": "02_parameter_efficient_overlays/adapters-prefix-llama-adapter.md",
+    "hint": "Adapters, Prefix-Tuning, LLaMA-Adapter; unified PEFT view"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "add_link_to": "02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md",
+    "hint": "decision: when a tiny trained overlay beats staying inference-only"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "add_link_to": "04_retrieval_augmentation/rag-foundations.md",
+    "hint": "classic RAG, chunking, embeddings, rerankers"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "add_link_to": "04_retrieval_augmentation/advanced-rag.md",
+    "hint": "HyDE, Self-RAG, CRAG, RAPTOR, GraphRAG, fusion/rerank"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "04_retrieval_augmentation/advanced-rag.md",
+    "hint": "HyDE, Self-RAG, CRAG, RAPTOR, GraphRAG, fusion/rerank"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "06_decoding_and_speed/serving-and-throughput.md",
+    "hint": "vLLM/PagedAttention, SGLang, TGI, continuous batching, tensor/pipeline parallel,"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "06_decoding_and_speed/speculative-and-parallel-decoding.md",
+    "hint": "speculative decoding, Medusa, EAGLE, lookahead"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "hint": "PAL, Logic-LM, ProbLog bridge (Cognos), SAT/SMT/CAS offload"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "08_probabilistic_bayesian_layer/jaynes-foundations.md",
+    "hint": "plausible reasoning, product/sum rules, MaxEnt, decibels of evidence"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "11_routing_cascades_ensembles/model-routing.md",
+    "hint": "RouteLLM, metacognitive System-1/2 routing, difficulty-aware dispatch"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "13_cognitive_science_framings/dual-process-system12.md",
+    "hint": "Kahneman System 1/2 -> fast path vs deliberation"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "16_metaphors_and_analogies/jaynes-robot-inference-engine.md",
+    "hint": "the reasoning robot; consistency desiderata as design constraints"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "16_metaphors_and_analogies/time-and-mind.md",
+    "hint": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "18_evaluation_and_measurement/benchmarks-and-tasks.md",
+    "hint": "MMLU/GSM8K/BBH/GPQA/HumanEval/IFEval/LongBench; what each measures; contaminatio"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "add_link_to": "18_evaluation_and_measurement/cost-quality-and-latency-eval.md",
+    "hint": "tokens/$/latency accounting, Pareto front, the ROI-cheatsheet methodology made r"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-improvement-loops.md",
+    "add_link_to": "13_cognitive_science_framings/dual-process-system12.md",
+    "hint": "Kahneman System 1/2 -> fast path vs deliberation"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-improvement-loops.md",
+    "add_link_to": "14_systems_software_lessons/operating-systems.md",
+    "hint": "paging<->RAG, scheduler/cgroups<->token budget, interrupts/syscalls<->tools, OOM"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-improvement-loops.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-improvement-loops.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-improvement-loops.md",
+    "add_link_to": "16_metaphors_and_analogies/physics-and-games.md",
+    "hint": "Feynman path-integral over reasoning paths; von Neumann/Morgenstern verification"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-improvement-loops.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/self-improvement-loops.md",
+    "add_link_to": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "hint": "per-layer ablations, paired A/B over a fixed query set, seed variance, 'gains ar"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/test-time-compute-scaling.md",
+    "add_link_to": "13_cognitive_science_framings/dual-process-system12.md",
+    "hint": "Kahneman System 1/2 -> fast path vs deliberation"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/test-time-compute-scaling.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/test-time-compute-scaling.md",
+    "add_link_to": "16_metaphors_and_analogies/physics-and-games.md",
+    "hint": "Feynman path-integral over reasoning paths; von Neumann/Morgenstern verification"
+  },
+  {
+    "edit_doc": "01_inference_time_reasoning/test-time-compute-scaling.md",
+    "add_link_to": "18_evaluation_and_measurement/cost-quality-and-latency-eval.md",
+    "hint": "tokens/$/latency accounting, Pareto front, the ROI-cheatsheet methodology made r"
+  },
+  {
+    "edit_doc": "02_parameter_efficient_overlays/lora-qlora.md",
+    "add_link_to": "02_parameter_efficient_overlays/model-knowledge-editing.md",
+    "hint": "ROME, MEMIT, knowledge-neuron, MEND/SERAC; surgical weight edits (boundary case)"
+  },
+  {
+    "edit_doc": "02_parameter_efficient_overlays/lora-qlora.md",
+    "add_link_to": "03_activation_representation_engineering/task-and-function-vectors.md",
+    "hint": "task vectors, function vectors, in-context vectors"
+  },
+  {
+    "edit_doc": "02_parameter_efficient_overlays/lora-qlora.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "02_parameter_efficient_overlays/lora-qlora.md",
+    "add_link_to": "06b_long_context_without_retraining/position-interpolation-and-yarn.md",
+    "hint": "RoPE scaling, Position Interpolation, NTK-aware, YaRN (tiny adapt step -- flag l"
+  },
+  {
+    "edit_doc": "02_parameter_efficient_overlays/model-knowledge-editing.md",
+    "add_link_to": "03_activation_representation_engineering/task-and-function-vectors.md",
+    "hint": "task vectors, function vectors, in-context vectors"
+  },
+  {
+    "edit_doc": "02_parameter_efficient_overlays/model-knowledge-editing.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "02_parameter_efficient_overlays/peft-overview.md",
+    "add_link_to": "03_activation_representation_engineering/task-and-function-vectors.md",
+    "hint": "task vectors, function vectors, in-context vectors"
+  },
+  {
+    "edit_doc": "02_parameter_efficient_overlays/peft-overview.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "02_parameter_efficient_overlays/peft-overview.md",
+    "add_link_to": "06b_long_context_without_retraining/position-interpolation-and-yarn.md",
+    "hint": "RoPE scaling, Position Interpolation, NTK-aware, YaRN (tiny adapt step -- flag l"
+  },
+  {
+    "edit_doc": "02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md",
+    "add_link_to": "01_inference_time_reasoning/test-time-compute-scaling.md",
+    "hint": "Snell compute-optimal, o1/R1 paradigm, difficulty-adaptive, latency-aware"
+  },
+  {
+    "edit_doc": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "add_link_to": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "hint": "per-layer ablations, paired A/B over a fixed query set, seed variance, 'gains ar"
+  },
+  {
+    "edit_doc": "03_activation_representation_engineering/steering-vectors.md",
+    "add_link_to": "02_parameter_efficient_overlays/peft-overview.md",
+    "hint": "cheap swappable weight-deltas vs full retrain; the 'no full retrain' boundary"
+  },
+  {
+    "edit_doc": "03_activation_representation_engineering/steering-vectors.md",
+    "add_link_to": "02_parameter_efficient_overlays/adapters-prefix-llama-adapter.md",
+    "hint": "Adapters, Prefix-Tuning, LLaMA-Adapter; unified PEFT view"
+  },
+  {
+    "edit_doc": "03_activation_representation_engineering/steering-vectors.md",
+    "add_link_to": "02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md",
+    "hint": "decision: when a tiny trained overlay beats staying inference-only"
+  },
+  {
+    "edit_doc": "03_activation_representation_engineering/steering-vectors.md",
+    "add_link_to": "06_decoding_and_speed/contrastive-decoding.md",
+    "hint": "DoLa, contrastive decoding (factuality without retrain)"
+  },
+  {
+    "edit_doc": "03_activation_representation_engineering/steering-vectors.md",
+    "add_link_to": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "hint": "LoRA hot-swap routing, LoRAHub, S-LoRA, mixture-of-LoRA-experts; pick the skill "
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/advanced-rag.md",
+    "add_link_to": "06b_long_context_without_retraining/training-free-extension.md",
+    "hint": "Self-Extend (grouped attention), LM-Infinite, attention-sinks/StreamingLLM, dyna"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/advanced-rag.md",
+    "add_link_to": "06b_long_context_without_retraining/long-context-retrieval-and-recall.md",
+    "hint": "lost-in-the-middle, needle-in-haystack eval, chunk-and-route vs native long-ctx"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/advanced-rag.md",
+    "add_link_to": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "hint": "Wizard: defeaters, grounded extensions, AGM belief revision"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/advanced-rag.md",
+    "add_link_to": "12_context_management/prompt-compression.md",
+    "hint": "LLMLingua, selective context, gist/ICAE compression"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/advanced-rag.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/advanced-rag.md",
+    "add_link_to": "18_evaluation_and_measurement/benchmarks-and-tasks.md",
+    "hint": "MMLU/GSM8K/BBH/GPQA/HumanEval/IFEval/LongBench; what each measures; contaminatio"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/advanced-rag.md",
+    "add_link_to": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "hint": "per-layer ablations, paired A/B over a fixed query set, seed variance, 'gains ar"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-as-virtual-memory.md",
+    "add_link_to": "06b_long_context_without_retraining/position-interpolation-and-yarn.md",
+    "hint": "RoPE scaling, Position Interpolation, NTK-aware, YaRN (tiny adapt step -- flag l"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-as-virtual-memory.md",
+    "add_link_to": "06b_long_context_without_retraining/long-context-retrieval-and-recall.md",
+    "hint": "lost-in-the-middle, needle-in-haystack eval, chunk-and-route vs native long-ctx"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-as-virtual-memory.md",
+    "add_link_to": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "hint": "agents over retrieval/environments; safety & sandboxing"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-as-virtual-memory.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "01_inference_time_reasoning/chain-tree-graph-of-thought.md",
+    "hint": "CoT, Zero-shot-CoT, ToT, GoT, KGoT, MCTS/RAP, AlphaMath"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "02_parameter_efficient_overlays/peft-overview.md",
+    "hint": "cheap swappable weight-deltas vs full retrain; the 'no full retrain' boundary"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "02_parameter_efficient_overlays/lora-qlora.md",
+    "hint": "LoRA, QLoRA (on-disk papers); low-rank subspace hypothesis"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md",
+    "hint": "decision: when a tiny trained overlay beats staying inference-only"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "02_parameter_efficient_overlays/model-knowledge-editing.md",
+    "hint": "ROME, MEMIT, knowledge-neuron, MEND/SERAC; surgical weight edits (boundary case)"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "03_activation_representation_engineering/steering-vectors.md",
+    "hint": "CAA (on-disk), ITI, RepE, ActAdd; activation space as a programmable interface"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "06_decoding_and_speed/serving-and-throughput.md",
+    "hint": "vLLM/PagedAttention, SGLang, TGI, continuous batching, tensor/pipeline parallel,"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "06_decoding_and_speed/contrastive-decoding.md",
+    "hint": "DoLa, contrastive decoding (factuality without retrain)"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "06b_long_context_without_retraining/training-free-extension.md",
+    "hint": "Self-Extend (grouped attention), LM-Infinite, attention-sinks/StreamingLLM, dyna"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "07_neurosymbolic_and_verification/self-verification.md",
+    "hint": "CoVe, process reward models, verifier-reranking"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "08_probabilistic_bayesian_layer/evidence-fusion.md",
+    "hint": "Kalman/Bayesian fusion (Cognos FusionVerdict, Wizard evidence_fusion)"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "hint": "the dB scale as the model's know-what-you-don't-know signal + abstention"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "hint": "agents over retrieval/environments; safety & sandboxing"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "12_context_management/prompt-compression.md",
+    "hint": "LLMLingua, selective context, gist/ICAE compression"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "15_prior_art_local_repos/context-reducer-lab.md",
+    "hint": "context-pack, prompt-reduce strategies, prototype-first, workflow-batch"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "16_metaphors_and_analogies/jaynes-robot-inference-engine.md",
+    "hint": "the reasoning robot; consistency desiderata as design constraints"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/rag-foundations.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/semantic-and-response-caching.md",
+    "add_link_to": "12_context_management/working-set-and-eviction.md",
+    "hint": "register-allocation & paging analogy: context slots, eviction, prefetch"
+  },
+  {
+    "edit_doc": "04_retrieval_augmentation/semantic-and-response-caching.md",
+    "add_link_to": "18_evaluation_and_measurement/cost-quality-and-latency-eval.md",
+    "hint": "tokens/$/latency accounting, Pareto front, the ROI-cheatsheet methodology made r"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/case-based-and-analogical-reasoning.md",
+    "add_link_to": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "hint": "Least-to-Most, PAL, Self-Ask, Plan-and-Solve"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/case-based-and-analogical-reasoning.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/case-based-and-analogical-reasoning.md",
+    "add_link_to": "15_prior_art_local_repos/wizard-erasmus.md",
+    "hint": "the full cognitive-tool inventory (with file paths) as a reference implementatio"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/case-based-and-analogical-reasoning.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/consolidation-and-decay.md",
+    "add_link_to": "01_inference_time_reasoning/self-improvement-loops.md",
+    "hint": "ReAct, Reflexion, Self-Refine + Huang caveat, SCoRe"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/consolidation-and-decay.md",
+    "add_link_to": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "hint": "Wizard: defeaters, grounded extensions, AGM belief revision"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/consolidation-and-decay.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/consolidation-and-decay.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/consolidation-and-decay.md",
+    "add_link_to": "15_prior_art_local_repos/wizard-erasmus.md",
+    "hint": "the full cognitive-tool inventory (with file paths) as a reference implementatio"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/consolidation-and-decay.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/continual-learning-without-retrain.md",
+    "add_link_to": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "hint": "Least-to-Most, PAL, Self-Ask, Plan-and-Solve"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/continual-learning-without-retrain.md",
+    "add_link_to": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "hint": "Wizard: defeaters, grounded extensions, AGM belief revision"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/continual-learning-without-retrain.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/continual-learning-without-retrain.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/continual-learning-without-retrain.md",
+    "add_link_to": "15_prior_art_local_repos/wizard-erasmus.md",
+    "hint": "the full cognitive-tool inventory (with file paths) as a reference implementatio"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/long-term-memory-architectures.md",
+    "add_link_to": "01_inference_time_reasoning/self-improvement-loops.md",
+    "hint": "ReAct, Reflexion, Self-Refine + Huang caveat, SCoRe"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/long-term-memory-architectures.md",
+    "add_link_to": "04_retrieval_augmentation/rag-foundations.md",
+    "hint": "classic RAG, chunking, embeddings, rerankers"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/long-term-memory-architectures.md",
+    "add_link_to": "04_retrieval_augmentation/rag-as-virtual-memory.md",
+    "hint": "the OS-paging analogy (working set, prefetch, eviction)"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/long-term-memory-architectures.md",
+    "add_link_to": "04_retrieval_augmentation/semantic-and-response-caching.md",
+    "hint": "embedding-keyed whole-answer cache (GPTCache-style); page-cache-for-answers"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/long-term-memory-architectures.md",
+    "add_link_to": "12_context_management/working-set-and-eviction.md",
+    "hint": "register-allocation & paging analogy: context slots, eviction, prefetch"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/long-term-memory-architectures.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/long-term-memory-architectures.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/long-term-memory-architectures.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/long-term-memory-architectures.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/memory-as-knowledge-graph.md",
+    "add_link_to": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "hint": "Wizard: defeaters, grounded extensions, AGM belief revision"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/memory-as-knowledge-graph.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/memory-as-knowledge-graph.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/memory-as-knowledge-graph.md",
+    "add_link_to": "15_prior_art_local_repos/wizard-erasmus.md",
+    "hint": "the full cognitive-tool inventory (with file paths) as a reference implementatio"
+  },
+  {
+    "edit_doc": "05_memory_and_continual/memory-as-knowledge-graph.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/guided-and-constrained-decoding.md",
+    "add_link_to": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+    "hint": "input/output validation, Llama-Guard/NeMo, jailbreak & prompt-injection defense,"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/guided-and-constrained-decoding.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/guided-and-constrained-decoding.md",
+    "add_link_to": "18_evaluation_and_measurement/benchmarks-and-tasks.md",
+    "hint": "MMLU/GSM8K/BBH/GPQA/HumanEval/IFEval/LongBench; what each measures; contaminatio"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/guided-and-constrained-decoding.md",
+    "add_link_to": "18_evaluation_and_measurement/regression-harness.md",
+    "hint": "golden-set + snapshot harness so an augmentation can't silently regress; LLM-as-"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/kv-cache-and-prompt-cache.md",
+    "add_link_to": "04_retrieval_augmentation/rag-foundations.md",
+    "hint": "classic RAG, chunking, embeddings, rerankers"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/kv-cache-and-prompt-cache.md",
+    "add_link_to": "06b_long_context_without_retraining/position-interpolation-and-yarn.md",
+    "hint": "RoPE scaling, Position Interpolation, NTK-aware, YaRN (tiny adapt step -- flag l"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/kv-cache-and-prompt-cache.md",
+    "add_link_to": "06b_long_context_without_retraining/long-context-retrieval-and-recall.md",
+    "hint": "lost-in-the-middle, needle-in-haystack eval, chunk-and-route vs native long-ctx"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/kv-cache-and-prompt-cache.md",
+    "add_link_to": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+    "hint": "compiler analogy: a 'type system'/grammar for reasoning"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/kv-cache-and-prompt-cache.md",
+    "add_link_to": "12_context_management/prompt-compression.md",
+    "hint": "LLMLingua, selective context, gist/ICAE compression"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/quantization-and-formats.md",
+    "add_link_to": "02_parameter_efficient_overlays/peft-overview.md",
+    "hint": "cheap swappable weight-deltas vs full retrain; the 'no full retrain' boundary"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/quantization-and-formats.md",
+    "add_link_to": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "hint": "LoRA hot-swap routing, LoRAHub, S-LoRA, mixture-of-LoRA-experts; pick the skill "
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/quantization-and-formats.md",
+    "add_link_to": "18_evaluation_and_measurement/cost-quality-and-latency-eval.md",
+    "hint": "tokens/$/latency accounting, Pareto front, the ROI-cheatsheet methodology made r"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/serving-and-throughput.md",
+    "add_link_to": "06_decoding_and_speed/contrastive-decoding.md",
+    "hint": "DoLa, contrastive decoding (factuality without retrain)"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/serving-and-throughput.md",
+    "add_link_to": "06b_long_context_without_retraining/position-interpolation-and-yarn.md",
+    "hint": "RoPE scaling, Position Interpolation, NTK-aware, YaRN (tiny adapt step -- flag l"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/serving-and-throughput.md",
+    "add_link_to": "16_metaphors_and_analogies/time-and-mind.md",
+    "hint": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention"
+  },
+  {
+    "edit_doc": "06_decoding_and_speed/serving-and-throughput.md",
+    "add_link_to": "18_evaluation_and_measurement/cost-quality-and-latency-eval.md",
+    "hint": "tokens/$/latency accounting, Pareto front, the ROI-cheatsheet methodology made r"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "add_link_to": "08_probabilistic_bayesian_layer/jaynes-foundations.md",
+    "hint": "plausible reasoning, product/sum rules, MaxEnt, decibels of evidence"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "add_link_to": "01_inference_time_reasoning/chain-tree-graph-of-thought.md",
+    "hint": "CoT, Zero-shot-CoT, ToT, GoT, KGoT, MCTS/RAP, AlphaMath"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "add_link_to": "01_inference_time_reasoning/self-improvement-loops.md",
+    "hint": "ReAct, Reflexion, Self-Refine + Huang caveat, SCoRe"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "add_link_to": "08_probabilistic_bayesian_layer/jaynes-foundations.md",
+    "hint": "plausible reasoning, product/sum rules, MaxEnt, decibels of evidence"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "01_inference_time_reasoning/chain-tree-graph-of-thought.md",
+    "hint": "CoT, Zero-shot-CoT, ToT, GoT, KGoT, MCTS/RAP, AlphaMath"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "hint": "Least-to-Most, PAL, Self-Ask, Plan-and-Solve"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "03_activation_representation_engineering/sae-and-feature-steering.md",
+    "hint": "sparse autoencoders, feature-level control"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "06_decoding_and_speed/contrastive-decoding.md",
+    "hint": "DoLa, contrastive decoding (factuality without retrain)"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "10_tool_use_and_agents/agent-loops.md",
+    "hint": "ReAct loops, planner-executor, the cognitive_pulse controller pattern"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+    "hint": "input/output validation, Llama-Guard/NeMo, jailbreak & prompt-injection defense,"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "11_routing_cascades_ensembles/mixture-of-agents.md",
+    "hint": "MoA layered ensembles; when ensembling pays"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "14_systems_software_lessons/operating-systems.md",
+    "hint": "paging<->RAG, scheduler/cgroups<->token budget, interrupts/syscalls<->tools, OOM"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "16_metaphors_and_analogies/jaynes-robot-inference-engine.md",
+    "hint": "the reasoning robot; consistency desiderata as design constraints"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "07_neurosymbolic_and_verification/self-verification.md",
+    "add_link_to": "18_evaluation_and_measurement/benchmarks-and-tasks.md",
+    "hint": "MMLU/GSM8K/BBH/GPQA/HumanEval/IFEval/LongBench; what each measures; contaminatio"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "04_retrieval_augmentation/advanced-rag.md",
+    "hint": "HyDE, Self-RAG, CRAG, RAPTOR, GraphRAG, fusion/rerank"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "06_decoding_and_speed/contrastive-decoding.md",
+    "hint": "DoLa, contrastive decoding (factuality without retrain)"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "06b_long_context_without_retraining/long-context-retrieval-and-recall.md",
+    "hint": "lost-in-the-middle, needle-in-haystack eval, chunk-and-route vs native long-ctx"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "hint": "PAL, Logic-LM, ProbLog bridge (Cognos), SAT/SMT/CAS offload"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "hint": "Wizard: defeaters, grounded extensions, AGM belief revision"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+    "hint": "input/output validation, Llama-Guard/NeMo, jailbreak & prompt-injection defense,"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "11_routing_cascades_ensembles/model-routing.md",
+    "hint": "RouteLLM, metacognitive System-1/2 routing, difficulty-aware dispatch"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "11_routing_cascades_ensembles/mixture-of-agents.md",
+    "hint": "MoA layered ensembles; when ensembling pays"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "13_cognitive_science_framings/dual-process-system12.md",
+    "hint": "Kahneman System 1/2 -> fast path vs deliberation"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "16_metaphors_and_analogies/physics-and-games.md",
+    "hint": "Feynman path-integral over reasoning paths; von Neumann/Morgenstern verification"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "16_metaphors_and_analogies/time-and-mind.md",
+    "hint": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "add_link_to": "18_evaluation_and_measurement/calibration-and-selective-eval.md",
+    "hint": "Brier/ECE, reliability diagrams, risk-coverage / accuracy-on-answered curves"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "01_inference_time_reasoning/test-time-compute-scaling.md",
+    "hint": "Snell compute-optimal, o1/R1 paradigm, difficulty-adaptive, latency-aware"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "03_activation_representation_engineering/steering-vectors.md",
+    "hint": "CAA (on-disk), ITI, RepE, ActAdd; activation space as a programmable interface"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "03_activation_representation_engineering/sae-and-feature-steering.md",
+    "hint": "sparse autoencoders, feature-level control"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "04_retrieval_augmentation/semantic-and-response-caching.md",
+    "hint": "embedding-keyed whole-answer cache (GPTCache-style); page-cache-for-answers"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "hint": "PAL, Logic-LM, ProbLog bridge (Cognos), SAT/SMT/CAS offload"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "07_neurosymbolic_and_verification/self-verification.md",
+    "hint": "CoVe, process reward models, verifier-reranking"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+    "hint": "compiler analogy: a 'type system'/grammar for reasoning"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "hint": "Wizard: defeaters, grounded extensions, AGM belief revision"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "13_cognitive_science_framings/dual-process-system12.md",
+    "hint": "Kahneman System 1/2 -> fast path vs deliberation"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/confidence-in-decibels.md",
+    "add_link_to": "18_evaluation_and_measurement/calibration-and-selective-eval.md",
+    "hint": "Brier/ECE, reliability diagrams, risk-coverage / accuracy-on-answered curves"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/evidence-fusion.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/evidence-fusion.md",
+    "add_link_to": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "hint": "PAL, Logic-LM, ProbLog bridge (Cognos), SAT/SMT/CAS offload"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/evidence-fusion.md",
+    "add_link_to": "07_neurosymbolic_and_verification/self-verification.md",
+    "hint": "CoVe, process reward models, verifier-reranking"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/evidence-fusion.md",
+    "add_link_to": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+    "hint": "compiler analogy: a 'type system'/grammar for reasoning"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/evidence-fusion.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/evidence-fusion.md",
+    "add_link_to": "16_metaphors_and_analogies/physics-and-games.md",
+    "hint": "Feynman path-integral over reasoning paths; von Neumann/Morgenstern verification"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/evidence-fusion.md",
+    "add_link_to": "18_evaluation_and_measurement/calibration-and-selective-eval.md",
+    "hint": "Brier/ECE, reliability diagrams, risk-coverage / accuracy-on-answered curves"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/jaynes-foundations.md",
+    "add_link_to": "12_context_management/prompt-compression.md",
+    "hint": "LLMLingua, selective context, gist/ICAE compression"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/jaynes-foundations.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/jaynes-foundations.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "08_probabilistic_bayesian_layer/jaynes-foundations.md",
+    "add_link_to": "18_evaluation_and_measurement/calibration-and-selective-eval.md",
+    "hint": "Brier/ECE, reliability diagrams, risk-coverage / accuracy-on-answered curves"
+  },
+  {
+    "edit_doc": "09_prompt_program_optimization/auto-prompting.md",
+    "add_link_to": "18_evaluation_and_measurement/regression-harness.md",
+    "hint": "golden-set + snapshot harness so an augmentation can't silently regress; LLM-as-"
+  },
+  {
+    "edit_doc": "09_prompt_program_optimization/dspy-and-compile.md",
+    "add_link_to": "06_decoding_and_speed/guided-and-constrained-decoding.md",
+    "hint": "grammar/JSON-constrained, logit biasing, structured outputs"
+  },
+  {
+    "edit_doc": "09_prompt_program_optimization/dspy-and-compile.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "09_prompt_program_optimization/dspy-and-compile.md",
+    "add_link_to": "18_evaluation_and_measurement/regression-harness.md",
+    "hint": "golden-set + snapshot harness so an augmentation can't silently regress; LLM-as-"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/agent-loops.md",
+    "add_link_to": "06_decoding_and_speed/kv-cache-and-prompt-cache.md",
+    "hint": "KV cache, prompt caching (TLB/page-cache analogy), StreamingLLM"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/agent-loops.md",
+    "add_link_to": "12_context_management/context-reducer-lab-lessons.md",
+    "hint": "Keep/Compact/Digest/Artifact/Omit, OperationIntent, prompt economics"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/agent-loops.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/agent-loops.md",
+    "add_link_to": "15_prior_art_local_repos/context-reducer-lab.md",
+    "hint": "context-pack, prompt-reduce strategies, prototype-first, workflow-batch"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "add_link_to": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "hint": "Least-to-Most, PAL, Self-Ask, Plan-and-Solve"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "add_link_to": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "hint": "PAL, Logic-LM, ProbLog bridge (Cognos), SAT/SMT/CAS offload"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "add_link_to": "07_neurosymbolic_and_verification/self-verification.md",
+    "hint": "CoVe, process reward models, verifier-reranking"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/function-calling-and-tools.md",
+    "add_link_to": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "hint": "Least-to-Most, PAL, Self-Ask, Plan-and-Solve"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/function-calling-and-tools.md",
+    "add_link_to": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+    "hint": "compiler analogy: a 'type system'/grammar for reasoning"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/function-calling-and-tools.md",
+    "add_link_to": "12_context_management/context-reducer-lab-lessons.md",
+    "hint": "Keep/Compact/Digest/Artifact/Omit, OperationIntent, prompt economics"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/function-calling-and-tools.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/function-calling-and-tools.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+    "add_link_to": "03_activation_representation_engineering/sae-and-feature-steering.md",
+    "hint": "sparse autoencoders, feature-level control"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+    "add_link_to": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+    "hint": "compiler analogy: a 'type system'/grammar for reasoning"
+  },
+  {
+    "edit_doc": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+    "add_link_to": "18_evaluation_and_measurement/regression-harness.md",
+    "hint": "golden-set + snapshot harness so an augmentation can't silently regress; LLM-as-"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "01_inference_time_reasoning/test-time-compute-scaling.md",
+    "hint": "Snell compute-optimal, o1/R1 paradigm, difficulty-adaptive, latency-aware"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "01_inference_time_reasoning/self-improvement-loops.md",
+    "hint": "ReAct, Reflexion, Self-Refine + Huang caveat, SCoRe"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "hint": "Self-Consistency, ReASC adaptive stop, Debate, Mixture-of-Agents"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "hint": "PAL, Logic-LM, ProbLog bridge (Cognos), SAT/SMT/CAS offload"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "08_probabilistic_bayesian_layer/calibration-and-uncertainty.md",
+    "hint": "calibration, semantic entropy, conformal prediction, selective prediction"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "10_tool_use_and_agents/agent-loops.md",
+    "hint": "ReAct loops, planner-executor, the cognitive_pulse controller pattern"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "12_context_management/working-set-and-eviction.md",
+    "hint": "register-allocation & paging analogy: context slots, eviction, prefetch"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "13_cognitive_science_framings/dual-process-system12.md",
+    "hint": "Kahneman System 1/2 -> fast path vs deliberation"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "16_metaphors_and_analogies/time-and-mind.md",
+    "hint": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "add_link_to": "18_evaluation_and_measurement/calibration-and-selective-eval.md",
+    "hint": "Brier/ECE, reliability diagrams, risk-coverage / accuracy-on-answered curves"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/mixture-of-agents.md",
+    "add_link_to": "08_probabilistic_bayesian_layer/evidence-fusion.md",
+    "hint": "Kalman/Bayesian fusion (Cognos FusionVerdict, Wizard evidence_fusion)"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "01_inference_time_reasoning/chain-tree-graph-of-thought.md",
+    "hint": "CoT, Zero-shot-CoT, ToT, GoT, KGoT, MCTS/RAP, AlphaMath"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "01_inference_time_reasoning/test-time-compute-scaling.md",
+    "hint": "Snell compute-optimal, o1/R1 paradigm, difficulty-adaptive, latency-aware"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "02_parameter_efficient_overlays/lora-qlora.md",
+    "hint": "LoRA, QLoRA (on-disk papers); low-rank subspace hypothesis"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md",
+    "hint": "decision: when a tiny trained overlay beats staying inference-only"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "02_parameter_efficient_overlays/model-knowledge-editing.md",
+    "hint": "ROME, MEMIT, knowledge-neuron, MEND/SERAC; surgical weight edits (boundary case)"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "04_retrieval_augmentation/advanced-rag.md",
+    "hint": "HyDE, Self-RAG, CRAG, RAPTOR, GraphRAG, fusion/rerank"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "hint": "PAL, Logic-LM, ProbLog bridge (Cognos), SAT/SMT/CAS offload"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "10_tool_use_and_agents/agent-loops.md",
+    "hint": "ReAct loops, planner-executor, the cognitive_pulse controller pattern"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "hint": "agents over retrieval/environments; safety & sandboxing"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "12_context_management/context-reducer-lab-lessons.md",
+    "hint": "Keep/Compact/Digest/Artifact/Omit, OperationIntent, prompt economics"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "12_context_management/working-set-and-eviction.md",
+    "hint": "register-allocation & paging analogy: context slots, eviction, prefetch"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "16_metaphors_and_analogies/time-and-mind.md",
+    "hint": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/model-routing.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "add_link_to": "02_parameter_efficient_overlays/adapters-prefix-llama-adapter.md",
+    "hint": "Adapters, Prefix-Tuning, LLaMA-Adapter; unified PEFT view"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "add_link_to": "02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md",
+    "hint": "decision: when a tiny trained overlay beats staying inference-only"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "add_link_to": "06_decoding_and_speed/serving-and-throughput.md",
+    "hint": "vLLM/PagedAttention, SGLang, TGI, continuous batching, tensor/pipeline parallel,"
+  },
+  {
+    "edit_doc": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "add_link_to": "12_context_management/context-reducer-lab-lessons.md",
+    "hint": "Keep/Compact/Digest/Artifact/Omit, OperationIntent, prompt economics"
+  },
+  {
+    "edit_doc": "12_context_management/prompt-compression.md",
+    "add_link_to": "03_activation_representation_engineering/task-and-function-vectors.md",
+    "hint": "task vectors, function vectors, in-context vectors"
+  },
+  {
+    "edit_doc": "12_context_management/prompt-compression.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "12_context_management/prompt-compression.md",
+    "add_link_to": "15_prior_art_local_repos/context-reducer-lab.md",
+    "hint": "context-pack, prompt-reduce strategies, prototype-first, workflow-batch"
+  },
+  {
+    "edit_doc": "12_context_management/working-set-and-eviction.md",
+    "add_link_to": "06_decoding_and_speed/quantization-and-formats.md",
+    "hint": "GGUF/GGML, llama.cpp, AWQ, GPTQ, bitsandbytes, EXL2, K-quants; quality<->VRAM<->"
+  },
+  {
+    "edit_doc": "12_context_management/working-set-and-eviction.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "12_context_management/working-set-and-eviction.md",
+    "add_link_to": "15_prior_art_local_repos/context-reducer-lab.md",
+    "hint": "context-pack, prompt-reduce strategies, prototype-first, workflow-batch"
+  },
+  {
+    "edit_doc": "13_cognitive_science_framings/cognitive-architectures.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "13_cognitive_science_framings/dual-process-system12.md",
+    "add_link_to": "15_prior_art_local_repos/cognos.md",
+    "hint": "dual-role orchestration, FusionVerdict, dB belief engine, ontology, ProbLog, bla"
+  },
+  {
+    "edit_doc": "13_cognitive_science_framings/dual-process-system12.md",
+    "add_link_to": "15_prior_art_local_repos/wizard-erasmus.md",
+    "hint": "the full cognitive-tool inventory (with file paths) as a reference implementatio"
+  },
+  {
+    "edit_doc": "13_cognitive_science_framings/dual-process-system12.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/compilers.md",
+    "add_link_to": "01_inference_time_reasoning/chain-tree-graph-of-thought.md",
+    "hint": "CoT, Zero-shot-CoT, ToT, GoT, KGoT, MCTS/RAP, AlphaMath"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/compilers.md",
+    "add_link_to": "03_activation_representation_engineering/task-and-function-vectors.md",
+    "hint": "task vectors, function vectors, in-context vectors"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/compilers.md",
+    "add_link_to": "06_decoding_and_speed/speculative-and-parallel-decoding.md",
+    "hint": "speculative decoding, Medusa, EAGLE, lookahead"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/compilers.md",
+    "add_link_to": "06_decoding_and_speed/guided-and-constrained-decoding.md",
+    "hint": "grammar/JSON-constrained, logit biasing, structured outputs"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/compilers.md",
+    "add_link_to": "12_context_management/context-reducer-lab-lessons.md",
+    "hint": "Keep/Compact/Digest/Artifact/Omit, OperationIntent, prompt economics"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/linux-kernel.md",
+    "add_link_to": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+    "hint": "compiler analogy: a 'type system'/grammar for reasoning"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/linux-kernel.md",
+    "add_link_to": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "hint": "Wizard: defeaters, grounded extensions, AGM belief revision"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/linux-kernel.md",
+    "add_link_to": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "hint": "agents over retrieval/environments; safety & sandboxing"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/linux-kernel.md",
+    "add_link_to": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+    "hint": "input/output validation, Llama-Guard/NeMo, jailbreak & prompt-injection defense,"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/linux-kernel.md",
+    "add_link_to": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "hint": "LoRA hot-swap routing, LoRAHub, S-LoRA, mixture-of-LoRA-experts; pick the skill "
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/linux-kernel.md",
+    "add_link_to": "14_systems_software_lessons/operating-systems.md",
+    "hint": "paging<->RAG, scheduler/cgroups<->token budget, interrupts/syscalls<->tools, OOM"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/linux-kernel.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/linux-kernel.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "01_inference_time_reasoning/test-time-compute-scaling.md",
+    "hint": "Snell compute-optimal, o1/R1 paradigm, difficulty-adaptive, latency-aware"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "02_parameter_efficient_overlays/lora-qlora.md",
+    "hint": "LoRA, QLoRA (on-disk papers); low-rank subspace hypothesis"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "03_activation_representation_engineering/steering-vectors.md",
+    "hint": "CAA (on-disk), ITI, RepE, ActAdd; activation space as a programmable interface"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "03_activation_representation_engineering/sae-and-feature-steering.md",
+    "hint": "sparse autoencoders, feature-level control"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "04_retrieval_augmentation/rag-foundations.md",
+    "hint": "classic RAG, chunking, embeddings, rerankers"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "06_decoding_and_speed/serving-and-throughput.md",
+    "hint": "vLLM/PagedAttention, SGLang, TGI, continuous batching, tensor/pipeline parallel,"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "06b_long_context_without_retraining/position-interpolation-and-yarn.md",
+    "hint": "RoPE scaling, Position Interpolation, NTK-aware, YaRN (tiny adapt step -- flag l"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "06b_long_context_without_retraining/training-free-extension.md",
+    "hint": "Self-Extend (grouped attention), LM-Infinite, attention-sinks/StreamingLLM, dyna"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "06b_long_context_without_retraining/long-context-retrieval-and-recall.md",
+    "hint": "lost-in-the-middle, needle-in-haystack eval, chunk-and-route vs native long-ctx"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "hint": "agents over retrieval/environments; safety & sandboxing"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "hint": "LoRA hot-swap routing, LoRAHub, S-LoRA, mixture-of-LoRA-experts; pick the skill "
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "12_context_management/prompt-compression.md",
+    "hint": "LLMLingua, selective context, gist/ICAE compression"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "14_systems_software_lessons/operating-systems.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "01_inference_time_reasoning/chain-tree-graph-of-thought.md",
+    "hint": "CoT, Zero-shot-CoT, ToT, GoT, KGoT, MCTS/RAP, AlphaMath"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "01_inference_time_reasoning/self-improvement-loops.md",
+    "hint": "ReAct, Reflexion, Self-Refine + Huang caveat, SCoRe"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "hint": "Self-Consistency, ReASC adaptive stop, Debate, Mixture-of-Agents"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "hint": "Least-to-Most, PAL, Self-Ask, Plan-and-Solve"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "04_retrieval_augmentation/rag-foundations.md",
+    "hint": "classic RAG, chunking, embeddings, rerankers"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "04_retrieval_augmentation/rag-as-virtual-memory.md",
+    "hint": "the OS-paging analogy (working set, prefetch, eviction)"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "06_decoding_and_speed/guided-and-constrained-decoding.md",
+    "hint": "grammar/JSON-constrained, logit biasing, structured outputs"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "06_decoding_and_speed/contrastive-decoding.md",
+    "hint": "DoLa, contrastive decoding (factuality without retrain)"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "07_neurosymbolic_and_verification/self-verification.md",
+    "hint": "CoVe, process reward models, verifier-reranking"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+    "hint": "compiler analogy: a 'type system'/grammar for reasoning"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "hint": "Wizard: defeaters, grounded extensions, AGM belief revision"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "10_tool_use_and_agents/agent-loops.md",
+    "hint": "ReAct loops, planner-executor, the cognitive_pulse controller pattern"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "11_routing_cascades_ensembles/cascades-and-frugality.md",
+    "hint": "FrugalGPT, cascades, escalate-on-low-confidence"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "14_systems_software_lessons/operating-systems.md",
+    "hint": "paging<->RAG, scheduler/cgroups<->token budget, interrupts/syscalls<->tools, OOM"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "16_metaphors_and_analogies/physics-and-games.md",
+    "hint": "Feynman path-integral over reasoning paths; von Neumann/Morgenstern verification"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/cognos.md",
+    "add_link_to": "16_metaphors_and_analogies/time-and-mind.md",
+    "hint": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/context-reducer-lab.md",
+    "add_link_to": "06_decoding_and_speed/quantization-and-formats.md",
+    "hint": "GGUF/GGML, llama.cpp, AWQ, GPTQ, bitsandbytes, EXL2, K-quants; quality<->VRAM<->"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/context-reducer-lab.md",
+    "add_link_to": "06_decoding_and_speed/serving-and-throughput.md",
+    "hint": "vLLM/PagedAttention, SGLang, TGI, continuous batching, tensor/pipeline parallel,"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/context-reducer-lab.md",
+    "add_link_to": "06_decoding_and_speed/speculative-and-parallel-decoding.md",
+    "hint": "speculative decoding, Medusa, EAGLE, lookahead"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/context-reducer-lab.md",
+    "add_link_to": "06_decoding_and_speed/kv-cache-and-prompt-cache.md",
+    "hint": "KV cache, prompt caching (TLB/page-cache analogy), StreamingLLM"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/context-reducer-lab.md",
+    "add_link_to": "06b_long_context_without_retraining/position-interpolation-and-yarn.md",
+    "hint": "RoPE scaling, Position Interpolation, NTK-aware, YaRN (tiny adapt step -- flag l"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/context-reducer-lab.md",
+    "add_link_to": "06b_long_context_without_retraining/training-free-extension.md",
+    "hint": "Self-Extend (grouped attention), LM-Infinite, attention-sinks/StreamingLLM, dyna"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/context-reducer-lab.md",
+    "add_link_to": "06b_long_context_without_retraining/long-context-retrieval-and-recall.md",
+    "hint": "lost-in-the-middle, needle-in-haystack eval, chunk-and-route vs native long-ctx"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "add_link_to": "02_parameter_efficient_overlays/peft-overview.md",
+    "hint": "cheap swappable weight-deltas vs full retrain; the 'no full retrain' boundary"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "add_link_to": "02_parameter_efficient_overlays/lora-qlora.md",
+    "hint": "LoRA, QLoRA (on-disk papers); low-rank subspace hypothesis"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "add_link_to": "02_parameter_efficient_overlays/adapters-prefix-llama-adapter.md",
+    "hint": "Adapters, Prefix-Tuning, LLaMA-Adapter; unified PEFT view"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "add_link_to": "02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md",
+    "hint": "decision: when a tiny trained overlay beats staying inference-only"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "add_link_to": "02_parameter_efficient_overlays/model-knowledge-editing.md",
+    "hint": "ROME, MEMIT, knowledge-neuron, MEND/SERAC; surgical weight edits (boundary case)"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "add_link_to": "07_neurosymbolic_and_verification/program-aided-and-solvers.md",
+    "hint": "PAL, Logic-LM, ProbLog bridge (Cognos), SAT/SMT/CAS offload"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "01_inference_time_reasoning/test-time-compute-scaling.md",
+    "hint": "Snell compute-optimal, o1/R1 paradigm, difficulty-adaptive, latency-aware"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "01_inference_time_reasoning/self-improvement-loops.md",
+    "hint": "ReAct, Reflexion, Self-Refine + Huang caveat, SCoRe"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "hint": "Least-to-Most, PAL, Self-Ask, Plan-and-Solve"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "03_activation_representation_engineering/steering-vectors.md",
+    "hint": "CAA (on-disk), ITI, RepE, ActAdd; activation space as a programmable interface"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "03_activation_representation_engineering/task-and-function-vectors.md",
+    "hint": "task vectors, function vectors, in-context vectors"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "03_activation_representation_engineering/sae-and-feature-steering.md",
+    "hint": "sparse autoencoders, feature-level control"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "04_retrieval_augmentation/advanced-rag.md",
+    "hint": "HyDE, Self-RAG, CRAG, RAPTOR, GraphRAG, fusion/rerank"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "04_retrieval_augmentation/semantic-and-response-caching.md",
+    "hint": "embedding-keyed whole-answer cache (GPTCache-style); page-cache-for-answers"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "07_neurosymbolic_and_verification/self-verification.md",
+    "hint": "CoVe, process reward models, verifier-reranking"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+    "hint": "compiler analogy: a 'type system'/grammar for reasoning"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "10_tool_use_and_agents/function-calling-and-tools.md",
+    "hint": "tool/function calling, code interpreter, JSON-schema returns"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "10_tool_use_and_agents/agentic-rag-and-environments.md",
+    "hint": "agents over retrieval/environments; safety & sandboxing"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+    "hint": "input/output validation, Llama-Guard/NeMo, jailbreak & prompt-injection defense,"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "hint": "LoRA hot-swap routing, LoRAHub, S-LoRA, mixture-of-LoRA-experts; pick the skill "
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "14_systems_software_lessons/operating-systems.md",
+    "hint": "paging<->RAG, scheduler/cgroups<->token budget, interrupts/syscalls<->tools, OOM"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "16_metaphors_and_analogies/physics-and-games.md",
+    "hint": "Feynman path-integral over reasoning paths; von Neumann/Morgenstern verification"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "16_metaphors_and_analogies/time-and-mind.md",
+    "hint": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "18_evaluation_and_measurement/benchmarks-and-tasks.md",
+    "hint": "MMLU/GSM8K/BBH/GPQA/HumanEval/IFEval/LongBench; what each measures; contaminatio"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "hint": "per-layer ablations, paired A/B over a fixed query set, seed variance, 'gains ar"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "18_evaluation_and_measurement/calibration-and-selective-eval.md",
+    "hint": "Brier/ECE, reliability diagrams, risk-coverage / accuracy-on-answered curves"
+  },
+  {
+    "edit_doc": "15_prior_art_local_repos/wizard-erasmus.md",
+    "add_link_to": "18_evaluation_and_measurement/regression-harness.md",
+    "hint": "golden-set + snapshot harness so an augmentation can't silently regress; LLM-as-"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "03_activation_representation_engineering/steering-vectors.md",
+    "hint": "CAA (on-disk), ITI, RepE, ActAdd; activation space as a programmable interface"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "03_activation_representation_engineering/task-and-function-vectors.md",
+    "hint": "task vectors, function vectors, in-context vectors"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "03_activation_representation_engineering/sae-and-feature-steering.md",
+    "hint": "sparse autoencoders, feature-level control"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "04_retrieval_augmentation/rag-foundations.md",
+    "hint": "classic RAG, chunking, embeddings, rerankers"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "04_retrieval_augmentation/advanced-rag.md",
+    "hint": "HyDE, Self-RAG, CRAG, RAPTOR, GraphRAG, fusion/rerank"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "04_retrieval_augmentation/rag-as-virtual-memory.md",
+    "hint": "the OS-paging analogy (working set, prefetch, eviction)"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "04_retrieval_augmentation/semantic-and-response-caching.md",
+    "hint": "embedding-keyed whole-answer cache (GPTCache-style); page-cache-for-answers"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "06_decoding_and_speed/quantization-and-formats.md",
+    "hint": "GGUF/GGML, llama.cpp, AWQ, GPTQ, bitsandbytes, EXL2, K-quants; quality<->VRAM<->"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "06_decoding_and_speed/serving-and-throughput.md",
+    "hint": "vLLM/PagedAttention, SGLang, TGI, continuous batching, tensor/pipeline parallel,"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "06_decoding_and_speed/speculative-and-parallel-decoding.md",
+    "hint": "speculative decoding, Medusa, EAGLE, lookahead"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "06_decoding_and_speed/guided-and-constrained-decoding.md",
+    "hint": "grammar/JSON-constrained, logit biasing, structured outputs"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "06_decoding_and_speed/contrastive-decoding.md",
+    "hint": "DoLa, contrastive decoding (factuality without retrain)"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "06_decoding_and_speed/kv-cache-and-prompt-cache.md",
+    "hint": "KV cache, prompt caching (TLB/page-cache analogy), StreamingLLM"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/inspiration-bank.md",
+    "add_link_to": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+    "hint": "compiler analogy: a 'type system'/grammar for reasoning"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/jaynes-robot-inference-engine.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/jaynes-robot-inference-engine.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/jaynes-robot-inference-engine.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/jaynes-robot-inference-engine.md",
+    "add_link_to": "18_evaluation_and_measurement/calibration-and-selective-eval.md",
+    "hint": "Brier/ECE, reliability diagrams, risk-coverage / accuracy-on-answered curves"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "add_link_to": "02_parameter_efficient_overlays/peft-overview.md",
+    "hint": "cheap swappable weight-deltas vs full retrain; the 'no full retrain' boundary"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "add_link_to": "02_parameter_efficient_overlays/lora-qlora.md",
+    "hint": "LoRA, QLoRA (on-disk papers); low-rank subspace hypothesis"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "add_link_to": "02_parameter_efficient_overlays/adapters-prefix-llama-adapter.md",
+    "hint": "Adapters, Prefix-Tuning, LLaMA-Adapter; unified PEFT view"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "add_link_to": "02_parameter_efficient_overlays/when-overlays-vs-pure-inference.md",
+    "hint": "decision: when a tiny trained overlay beats staying inference-only"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "add_link_to": "02_parameter_efficient_overlays/model-knowledge-editing.md",
+    "hint": "ROME, MEMIT, knowledge-neuron, MEND/SERAC; surgical weight edits (boundary case)"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/physics-and-games.md",
+    "add_link_to": "01_inference_time_reasoning/decomposition-and-prompt-as-program.md",
+    "hint": "Least-to-Most, PAL, Self-Ask, Plan-and-Solve"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/physics-and-games.md",
+    "add_link_to": "06b_long_context_without_retraining/position-interpolation-and-yarn.md",
+    "hint": "RoPE scaling, Position Interpolation, NTK-aware, YaRN (tiny adapt step -- flag l"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/physics-and-games.md",
+    "add_link_to": "06b_long_context_without_retraining/training-free-extension.md",
+    "hint": "Self-Extend (grouped attention), LM-Infinite, attention-sinks/StreamingLLM, dyna"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/physics-and-games.md",
+    "add_link_to": "07_neurosymbolic_and_verification/type-checking-as-verification.md",
+    "hint": "compiler analogy: a 'type system'/grammar for reasoning"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/physics-and-games.md",
+    "add_link_to": "10_tool_use_and_agents/function-calling-and-tools.md",
+    "hint": "tool/function calling, code interpreter, JSON-schema returns"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/physics-and-games.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/physics-and-games.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/physics-and-games.md",
+    "add_link_to": "18_evaluation_and_measurement/benchmarks-and-tasks.md",
+    "hint": "MMLU/GSM8K/BBH/GPQA/HumanEval/IFEval/LongBench; what each measures; contaminatio"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/physics-and-games.md",
+    "add_link_to": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "hint": "per-layer ablations, paired A/B over a fixed query set, seed variance, 'gains ar"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/physics-and-games.md",
+    "add_link_to": "18_evaluation_and_measurement/regression-harness.md",
+    "hint": "golden-set + snapshot harness so an augmentation can't silently regress; LLM-as-"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/time-and-mind.md",
+    "add_link_to": "06b_long_context_without_retraining/long-context-retrieval-and-recall.md",
+    "hint": "lost-in-the-middle, needle-in-haystack eval, chunk-and-route vs native long-ctx"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/time-and-mind.md",
+    "add_link_to": "07_neurosymbolic_and_verification/argumentation-and-defeasible.md",
+    "hint": "Wizard: defeaters, grounded extensions, AGM belief revision"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/time-and-mind.md",
+    "add_link_to": "10_tool_use_and_agents/agent-loops.md",
+    "hint": "ReAct loops, planner-executor, the cognitive_pulse controller pattern"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/time-and-mind.md",
+    "add_link_to": "10_tool_use_and_agents/guardrails-and-safety-filtering.md",
+    "hint": "input/output validation, Llama-Guard/NeMo, jailbreak & prompt-injection defense,"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/time-and-mind.md",
+    "add_link_to": "15_prior_art_local_repos/context-reducer-lab.md",
+    "hint": "context-pack, prompt-reduce strategies, prototype-first, workflow-batch"
+  },
+  {
+    "edit_doc": "16_metaphors_and_analogies/time-and-mind.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/cheap-wins-first.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/cheap-wins-first.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/cheap-wins-first.md",
+    "add_link_to": "18_evaluation_and_measurement/cost-quality-and-latency-eval.md",
+    "hint": "tokens/$/latency accounting, Pareto front, the ROI-cheatsheet methodology made r"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "04_retrieval_augmentation/semantic-and-response-caching.md",
+    "hint": "embedding-keyed whole-answer cache (GPTCache-style); page-cache-for-answers"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "10_tool_use_and_agents/agent-loops.md",
+    "hint": "ReAct loops, planner-executor, the cognitive_pulse controller pattern"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "13_cognitive_science_framings/dual-process-system12.md",
+    "hint": "Kahneman System 1/2 -> fast path vs deliberation"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "13_cognitive_science_framings/predictive-processing-free-energy.md",
+    "hint": "predictive coding, free-energy/active inference -> surprise-driven compute"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "14_systems_software_lessons/operating-systems.md",
+    "hint": "paging<->RAG, scheduler/cgroups<->token budget, interrupts/syscalls<->tools, OOM"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "15_prior_art_local_repos/cognos.md",
+    "hint": "dual-role orchestration, FusionVerdict, dB belief engine, ontology, ProbLog, bla"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "16_metaphors_and_analogies/jaynes-robot-inference-engine.md",
+    "hint": "the reasoning robot; consistency desiderata as design constraints"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "16_metaphors_and_analogies/physics-and-games.md",
+    "hint": "Feynman path-integral over reasoning paths; von Neumann/Morgenstern verification"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "16_metaphors_and_analogies/time-and-mind.md",
+    "hint": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "hint": "per-layer ablations, paired A/B over a fixed query set, seed variance, 'gains ar"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/composition-and-control-loop.md",
+    "add_link_to": "18_evaluation_and_measurement/regression-harness.md",
+    "hint": "golden-set + snapshot harness so an augmentation can't silently regress; LLM-as-"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/open-problems.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/open-problems.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/open-problems.md",
+    "add_link_to": "16_metaphors_and_analogies/time-and-mind.md",
+    "hint": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/open-problems.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/open-problems.md",
+    "add_link_to": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "hint": "per-layer ablations, paired A/B over a fixed query set, seed variance, 'gains ar"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/open-problems.md",
+    "add_link_to": "18_evaluation_and_measurement/regression-harness.md",
+    "hint": "golden-set + snapshot harness so an augmentation can't silently regress; LLM-as-"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/proposed-architecture.md",
+    "add_link_to": "03_activation_representation_engineering/representation-engineering-survey.md",
+    "hint": "unifying view + risks (anti-steerability, brittleness, side-effects)"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/proposed-architecture.md",
+    "add_link_to": "13_cognitive_science_framings/dual-process-system12.md",
+    "hint": "Kahneman System 1/2 -> fast path vs deliberation"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/proposed-architecture.md",
+    "add_link_to": "13_cognitive_science_framings/global-workspace-and-blackboard.md",
+    "hint": "GWT, blackboard, Society of Mind -> multi-agent orchestration"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/proposed-architecture.md",
+    "add_link_to": "13_cognitive_science_framings/cognitive-architectures.md",
+    "hint": "ACT-R, SOAR (procedures, impasses) -> the control layer"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/proposed-architecture.md",
+    "add_link_to": "14_systems_software_lessons/compilers.md",
+    "hint": "parse/reason/render, IR-SSA<->thought-IR, passes<->pruning, JIT+PGO<->memoized r"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/proposed-architecture.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/proposed-architecture.md",
+    "add_link_to": "16_metaphors_and_analogies/jaynes-robot-inference-engine.md",
+    "hint": "the reasoning robot; consistency desiderata as design constraints"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/proposed-architecture.md",
+    "add_link_to": "16_metaphors_and_analogies/myth-literature-and-magic.md",
+    "hint": "Greek myth, Edda, Castaneda, Lem, Alice/Oz: framings for memory, agents, transfo"
+  },
+  {
+    "edit_doc": "17_synthesis_architecture/proposed-architecture.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "add_link_to": "01_inference_time_reasoning/self-consistency-and-ensembles.md",
+    "hint": "Self-Consistency, ReASC adaptive stop, Debate, Mixture-of-Agents"
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "add_link_to": "11_routing_cascades_ensembles/mixture-of-agents.md",
+    "hint": "MoA layered ensembles; when ensembling pays"
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "add_link_to": "12_context_management/context-reducer-lab-lessons.md",
+    "hint": "Keep/Compact/Digest/Artifact/Omit, OperationIntent, prompt economics"
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "add_link_to": "15_prior_art_local_repos/context-reducer-lab.md",
+    "hint": "context-pack, prompt-reduce strategies, prototype-first, workflow-batch"
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "add_link_to": "15_prior_art_local_repos/what-is-already-built-vs-missing.md",
+    "hint": "gap analysis: what these repos prove vs what's left to build"
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/ab-testing-and-ablations.md",
+    "add_link_to": "16_metaphors_and_analogies/inspiration-bank.md",
+    "hint": "running list of cross-domain metaphors mapped to concrete mechanisms"
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/benchmarks-and-tasks.md",
+    "add_link_to": "06_decoding_and_speed/quantization-and-formats.md",
+    "hint": "GGUF/GGML, llama.cpp, AWQ, GPTQ, bitsandbytes, EXL2, K-quants; quality<->VRAM<->"
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/calibration-and-selective-eval.md",
+    "add_link_to": "16_metaphors_and_analogies/time-and-mind.md",
+    "hint": "Bergson duree<->latency-aware; Camus/Sisyphus<->bounded rationality & abstention"
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/calibration-and-selective-eval.md",
+    "add_link_to": "18_evaluation_and_measurement/cost-quality-and-latency-eval.md",
+    "hint": "tokens/$/latency accounting, Pareto front, the ROI-cheatsheet methodology made r"
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/cost-quality-and-latency-eval.md",
+    "add_link_to": "11_routing_cascades_ensembles/skill-and-adapter-routing.md",
+    "hint": "LoRA hot-swap routing, LoRAHub, S-LoRA, mixture-of-LoRA-experts; pick the skill "
+  },
+  {
+    "edit_doc": "18_evaluation_and_measurement/regression-harness.md",
+    "add_link_to": "12_context_management/context-reducer-lab-lessons.md",
+    "hint": "Keep/Compact/Digest/Artifact/Omit, OperationIntent, prompt economics"
+  },
+  {
+    "edit_doc": "_sources/bibliography.md",
+    "add_link_to": "_sources/book-acquisition.md",
+    "hint": "the vetted free OS/kernel/compiler .txt sources downloaded into Books/"
+  },
+  {
+    "edit_doc": "_sources/reading-list.md",
+    "add_link_to": "_sources/book-acquisition.md",
+    "hint": "the vetted free OS/kernel/compiler .txt sources downloaded into Books/"
+  }
+]

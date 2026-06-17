@@ -1,0 +1,242 @@
+{
+  "key": "routing_cascades_ensembles",
+  "title": "Routing, Cascades & Ensembles",
+  "area": "Routing, Cascades & Ensembles (making a small/local LLM punch above its weight by allocating compute by difficulty)",
+  "summary": "This area treats a frozen base model as one tier in a difficulty-aware compute scheduler rather than a fixed monolith. Three families: (1) CASCADES run the cheapest model first and escalate only on low confidence (FrugalGPT: up to 98% cost cut while beating GPT-4 on some tasks); (2) ROUTERS predict up-front which tier can answer a query and dispatch directly (RouteLLM ~2-3.5x cost reduction at equal quality; Hybrid LLM cuts large-model calls up to 40%); (3) ENSEMBLES aggregate multiple cheap draft answers (self-consistency, Mixture-of-Agents) to lift quality, with adaptive variants (Adaptive-Consistency, ESC) recovering most of the cost. The unifying lever is a calibrated query-difficulty / confidence signal that gates escalation; the unifying win is cost-at-equal-quality, which must be QUANTIFIED, not asserted. For a single LOCAL model with no bigger sibling, the same machinery still pays off internally: cheap-pass-then-escalate-effort (short answer -> CoT -> self-consistency -> wider sampling), gated by a confidence estimate, with a router/scheduler that maps difficulty to a compute budget exactly like an OS scheduler maps priority to time-slices.",
+  "techniques": [
+    {
+      "name": "LLM Cascade (FrugalGPT)",
+      "what": "Query the smallest model first; a learned scorer judges the answer; escalate to the next-larger model only if score is below a tuned threshold.",
+      "when_it_helps": "Workloads with a heavy tail of easy queries where a small model is already correct most of the time; cost is dominated by occasional hard cases.",
+      "quality": "Up to 98% cost reduction on HEADLINES while EXCEEDING GPT-4 accuracy; but gains are dataset-specific and depend entirely on a well-calibrated answer-scorer. Limit: a miscalibrated scorer either leaks hard queries (quality drop) or over-escalates (no savings); thresholds must be tuned per task.",
+      "cost": "Latency of the cheap model on every query + a small scorer pass; only the hard fraction pays for the big model. Serial by nature -> worst case = sum of all tiers' latency.",
+      "augmentation_idea": "Wrap the frozen local model as TIER-1 and a same-model-bigger-effort pass (or a remote API) as TIER-2. Add a tiny logistic-regression / embedding scorer over (query, draft answer) trained on a few hundred labelled local outputs to decide escalation.",
+      "sources": [
+        {
+          "title": "FrugalGPT (arXiv:2305.05176)",
+          "url": "https://arxiv.org/abs/2305.05176"
+        }
+      ]
+    },
+    {
+      "name": "Learned Router (RouteLLM)",
+      "what": "A small classifier predicts BEFORE generation whether a query needs the strong or the weak model, trained on preference/win-loss data between the two models.",
+      "when_it_helps": "When you can pre-decide tier from the query alone, avoiding the cheap model's wasted pass that a cascade always pays.",
+      "quality": ">2x (up to ~3.5x with data augmentation) cost reduction with no quality loss on MT-Bench/MMLU/GSM8K. Limit: router generalization across new model pairs/domains is fragile; needs retraining or calibration when models change.",
+      "cost": "One cheap classifier forward pass per query (matrix-factorization / BERT-style / similarity-weighted); negligible vs generation. No wasted cheap-model pass.",
+      "augmentation_idea": "Train a 2-class router (handle-locally vs escalate) on embeddings of past queries labelled by whether the local model was correct. Runs in <10ms on CPU; becomes the 'admission controller' in front of the frozen model.",
+      "sources": [
+        {
+          "title": "RouteLLM (arXiv:2406.18665)",
+          "url": "https://arxiv.org/abs/2406.18665"
+        },
+        {
+          "title": "RouteLLM GitHub (lm-sys)",
+          "url": "https://github.com/lm-sys/RouteLLM"
+        }
+      ]
+    },
+    {
+      "name": "Difficulty-/Uncertainty-Based Routing",
+      "what": "Estimate query difficulty or answer confidence (probability/perplexity, output-consistency, semantic entropy, verbalized confidence) and route/escalate on it.",
+      "when_it_helps": "Any cascade/router needs this signal; it is the actual gate. Crucial on-device where you can only afford the small model unless genuinely uncertain.",
+      "quality": "Probe-based (trained classifier on hidden states) and perplexity methods significantly OUTPERFORM verbalized self-confidence, which is poorly calibrated. Semantic entropy is a strong consistency-based signal. Limit: free-form output makes UQ hard; self-reported 'I am 90% sure' is unreliable.",
+      "cost": "Perplexity/logprob: free (already computed). Consistency/semantic-entropy: needs k samples (k x cost). Probe: one cheap classifier over hidden states.",
+      "augmentation_idea": "Add a confidence head that reads the frozen model's token logprobs + a hidden-state probe to output a single calibrated p(correct); this one number drives BOTH whether to escalate effort and whether to abstain/ask for help.",
+      "sources": [
+        {
+          "title": "Leveraging Uncertainty Estimation for Efficient LLM Routing (arXiv:2502.11021)",
+          "url": "https://arxiv.org/html/2502.11021"
+        },
+        {
+          "title": "Confident or Seek Stronger: Uncertainty-Based On-device LLM Routing (arXiv:2502.04428)",
+          "url": "https://arxiv.org/pdf/2502.04428"
+        }
+      ]
+    },
+    {
+      "name": "Hybrid LLM (edge/cloud quality-aware router)",
+      "what": "Router assigns each query to small (edge) or large (cloud) model from predicted difficulty AND a tunable target quality level set at test time.",
+      "when_it_helps": "Local-first deployments wanting a dial to trade quality for cost on the fly without retraining.",
+      "quality": "Up to 40% fewer large-model calls with NO quality drop. Limit: the difficulty predictor is trained per model-pair; quality dial assumes a reliable difficulty estimate.",
+      "cost": "One router pass; the quality knob lets you slide the escalation rate continuously.",
+      "augmentation_idea": "Expose a runtime 'quality slider' over the local model: a single threshold on the difficulty score that the user/scheduler can raise under load (cheap/fast) or lower when idle (max quality) - directly the cgroups/priority analogy.",
+      "sources": [
+        {
+          "title": "Hybrid LLM: Cost-Efficient and Quality-Aware Query Routing (arXiv:2404.14618)",
+          "url": "https://arxiv.org/pdf/2404.14618"
+        }
+      ]
+    },
+    {
+      "name": "Speculative Decoding (draft-then-verify)",
+      "what": "A small draft model proposes K tokens; the big model verifies them in ONE parallel pass and accepts the longest agreeing prefix. Lossless: output distribution = big model's.",
+      "when_it_helps": "Latency reduction when you DO run the big model but it is memory-bound; turns autoregressive steps into batched verification.",
+      "quality": "Identical to the target model (lossless), typically ~2-3x faster. Limit: speedup hinges on acceptance rate; a too-divergent draft gives little gain, and you pay to run BOTH models.",
+      "cost": "Runs draft + target; net win only when draft acceptance is high. Self-speculative (Draft&Verify) avoids a second model by skipping target layers for drafting.",
+      "augmentation_idea": "For a single frozen local model, use SELF-speculation (skip layers / early-exit as the drafter, full model as verifier) to cut latency with zero extra weights and zero quality loss.",
+      "sources": [
+        {
+          "title": "NVIDIA: Intro to Speculative Decoding",
+          "url": "https://developer.nvidia.com/blog/an-introduction-to-speculative-decoding-for-reducing-latency-in-ai-inference/"
+        },
+        {
+          "title": "Draft & Verify: Self-Speculative Decoding (ResearchGate)",
+          "url": "https://www.researchgate.net/publication/384217665_Draft_Verify_Lossless_Large_Language_Model_Acceleration_via_Self-Speculative_Decoding"
+        }
+      ]
+    },
+    {
+      "name": "Speculative Cascades (deferral-rule hybrid)",
+      "what": "Merges cascade + speculative decoding: small model drafts, but a flexible per-token DEFERRAL RULE (not rigid verification) decides token-by-token whether to keep the draft or defer to the big model.",
+      "when_it_helps": "Best-of-both: avoids the cascade's serial bottleneck AND the speculative requirement to exactly match the big model; gives a tunable cost/speed/quality knob.",
+      "quality": "Better cost-quality trade-offs than EITHER pure cascade or pure speculative decoding (Gemma/T5 on summarization, translation, reasoning, coding, QA). Limit: needs a good plug-in estimate of the optimal deferral rule.",
+      "cost": "Parallel verification like spec-decoding but accepts 'good enough' small-model tokens, so fewer big-model deferrals than lossless spec-decoding.",
+      "augmentation_idea": "Implement a tunable deferral head over the local drafter so most tokens are emitted locally and only genuinely uncertain tokens trigger the heavier path - a token-level scheduler.",
+      "sources": [
+        {
+          "title": "Faster Cascades via Speculative Decoding (arXiv:2405.19261)",
+          "url": "https://arxiv.org/abs/2405.19261"
+        },
+        {
+          "title": "Google Research: Speculative Cascades blog",
+          "url": "https://research.google/blog/speculative-cascades-a-hybrid-approach-for-smarter-faster-llm-inference/"
+        }
+      ]
+    },
+    {
+      "name": "Self-Consistency (cheap ensembling)",
+      "what": "Sample K diverse CoT reasoning paths from ONE model and majority-vote the final answer instead of greedy decoding.",
+      "when_it_helps": "Reasoning/arithmetic/commonsense tasks with a verifiable discrete answer; biggest single-model quality lift requiring no extra weights.",
+      "quality": "+17.9% GSM8K, +12.2% AQuA, +11.0% SVAMP, +6.4% StrategyQA over greedy CoT. Limit: K-fold cost; only helps when answers are aggregatable (poor fit for open-ended generation); diminishing returns past ~10-40 samples.",
+      "cost": "Linear in K (e.g. 5-40x a single decode). The dominant compute multiplier - hence the adaptive variants below.",
+      "augmentation_idea": "Make self-consistency the 'high-effort tier' the difficulty router escalates INTO: only hard/low-confidence queries get K-sampling; easy ones get greedy. Difficulty-gated, not always-on.",
+      "sources": [
+        {
+          "title": "Self-Consistency Improves CoT (arXiv:2203.11171)",
+          "url": "https://arxiv.org/abs/2203.11171"
+        }
+      ]
+    },
+    {
+      "name": "Adaptive-Consistency / Early-Stopping SC",
+      "what": "Sample answers one-by-one and STOP early once agreement is statistically decisive (Beta stopping criterion / fixed-window agreement), so easy queries use few samples and hard ones use many.",
+      "when_it_helps": "Recovers most of self-consistency's quality at a fraction of the samples; the practical way to deploy SC on a budget.",
+      "quality": "Up to 6.0x fewer samples with <0.1% average accuracy drop (Adaptive-Consistency); ESC cuts samples up to 80%; Difficulty-Adaptive SC allocates by per-query difficulty. Limit: still answer-aggregatable tasks only.",
+      "cost": "Non-uniform K: trivial queries stop after 2-3 samples, hard ones spend the budget. Turns SC's flat K x cost into difficulty-proportional cost.",
+      "augmentation_idea": "Layer a Beta/agreement early-stop controller over the local model's sampling loop - the literal implementation of 'allocate compute by difficulty' inside one frozen model.",
+      "sources": [
+        {
+          "title": "Adaptive-Consistency (arXiv:2305.11860)",
+          "url": "https://arxiv.org/abs/2305.11860"
+        },
+        {
+          "title": "Difficulty-Adaptive Self-Consistency (arXiv:2408.13457)",
+          "url": "https://arxiv.org/abs/2408.13457"
+        }
+      ]
+    },
+    {
+      "name": "Mixture-of-Agents (MoA)",
+      "what": "Layered architecture where multiple LLM agents each see ALL previous-layer outputs as context and refine; a final aggregator synthesizes. Exploits that models improve given peers' drafts even from weaker models.",
+      "when_it_helps": "Squeezing SOTA-level quality from open/local models on instruction-following/chat (AlpacaEval, MT-Bench).",
+      "quality": "Open-source MoA 65.1% vs GPT-4 Omni 57.5% on AlpacaEval 2.0. NEGATIVE RESULTS: Self-MoA (one strong model, many samples) BEATS classical multi-model MoA by ~6.6% on AlpacaEval and ~3.8% across MMLU/CRUX/MATH; a single DECEPTIVE agent collapses gains (49.2%->37.9%); high TTFT because the first token waits for the last layer.",
+      "cost": "~4.07x latency serial, ~2.24x parallel, plus N-model token cost. Heavy - the most expensive technique here.",
+      "augmentation_idea": "Use SELF-MoA over the frozen local model: generate several diverse drafts (varied temperature/personas) and a single aggregation pass - captures most of the gain at one model's footprint, avoiding the multi-model latency and the deceptive-agent risk.",
+      "sources": [
+        {
+          "title": "Mixture-of-Agents (arXiv:2406.04692)",
+          "url": "https://arxiv.org/abs/2406.04692"
+        },
+        {
+          "title": "When Agents Disagree: Selection Bottleneck (arXiv:2603.20324)",
+          "url": "https://arxiv.org/pdf/2603.20324"
+        }
+      ]
+    },
+    {
+      "name": "Draft-then-Refine (self-refine escalation)",
+      "what": "Cheap first pass produces a draft; a confidence/critique step decides whether to spend more compute refining it (more tokens, CoT, or a bigger model) only when needed.",
+      "when_it_helps": "General generation where a quick answer is often fine but some need a second, costlier pass.",
+      "quality": "Quality scales with escalation rate; pairs with any confidence gate. Limit: refinement helps only if the critique signal is reliable - blind refinement can waste compute or even regress.",
+      "cost": "One cheap pass always + a refine pass on the gated fraction; sits between cascade and self-consistency in cost.",
+      "augmentation_idea": "Combine all the above into one local 'effort scheduler': tier-0 greedy -> tier-1 CoT -> tier-2 adaptive self-consistency -> tier-3 remote escalate, each gate a calibrated confidence threshold the OS-style scheduler tunes by load.",
+      "sources": [
+        {
+          "title": "Dynamic Model Routing and Cascading Survey (arXiv:2603.04445)",
+          "url": "https://arxiv.org/pdf/2603.04445"
+        }
+      ]
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "FrugalGPT (arXiv:2305.05176)",
+      "url": "https://arxiv.org/abs/2305.05176",
+      "why": "Canonical cascade paper; defines cheap-first + escalate + answer-scorer and quantifies up to 98% cost cut at equal-or-better quality. The blueprint for the local two-tier idea."
+    },
+    {
+      "title": "RouteLLM (arXiv:2406.18665)",
+      "url": "https://arxiv.org/abs/2406.18665",
+      "why": "Canonical learned-router paper with open framework; trains the up-front handle-vs-escalate classifier and reports >2x cost reduction at equal quality."
+    },
+    {
+      "title": "Hybrid LLM: Quality-Aware Query Routing (arXiv:2404.14618)",
+      "url": "https://arxiv.org/pdf/2404.14618",
+      "why": "Edge/cloud difficulty router with a runtime quality DIAL (up to 40% fewer large calls) - the direct model for a load-tunable local scheduler."
+    },
+    {
+      "title": "Self-Consistency (arXiv:2203.11171)",
+      "url": "https://arxiv.org/abs/2203.11171",
+      "why": "Canonical cheap-ensemble: sample-and-vote, the single biggest no-retrain quality lever for reasoning; quantified per-benchmark gains."
+    },
+    {
+      "title": "Adaptive-Consistency (arXiv:2305.11860)",
+      "url": "https://arxiv.org/abs/2305.11860",
+      "why": "The practical, budget-aware version of self-consistency: 6x fewer samples at <0.1% accuracy loss - the 'allocate compute by difficulty' mechanism inside one model."
+    },
+    {
+      "title": "Faster Cascades via Speculative Decoding + Google blog (arXiv:2405.19261)",
+      "url": "https://arxiv.org/abs/2405.19261",
+      "why": "Unifies cascades and speculative decoding via a token-level deferral rule; best cost-quality frontier and a clean theory of the escalation gate."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. The core idea: a frozen model as one tier in a difficulty-aware compute scheduler (OS-scheduler analogy)",
+    "2. The escalation gate: query-difficulty & confidence estimation (perplexity/logprob, hidden-state probes, semantic entropy, output-consistency) and why verbalized confidence fails",
+    "3. Cascades: FrugalGPT cheap-first + answer-scorer + threshold tuning; cost/quality math and how to tune thresholds",
+    "4. Routers: RouteLLM & Hybrid LLM up-front classifiers; preference-data training; the runtime quality dial",
+    "5. Speculative methods: speculative decoding (lossless latency), self-speculative (single-model), and speculative cascades (token-level deferral)",
+    "6. Cheap ensembling: self-consistency, then Adaptive-Consistency/ESC/DSC as the budget-aware versions; difficulty-gated sampling",
+    "7. Mixture-of-Agents and its honest limits: Self-MoA superiority, deceptive-agent fragility, latency/TTFT cost",
+    "8. A unified local 'effort scheduler': tier-0 greedy -> CoT -> adaptive self-consistency -> remote escalate, each gated by calibrated confidence, load-tunable like cgroups/priorities",
+    "9. Honest cost accounting: latency multipliers, when each technique loses, and a decision table by task type",
+    "10. Concrete extra-layer designs for a frozen local model + minimal eval plan to QUANTIFY cost-at-equal-quality"
+  ],
+  "techniques_note": "see techniques array",
+  "metaphors_or_framings": [
+    "Difficulty-aware compute scheduler: the router is a CPU scheduler, query difficulty is process priority, and compute budget (samples/tokens/model size) is the time-slice it allocates.",
+    "Admission control / load shedding: the up-front router is an admission controller deciding which requests get the expensive resource; under load it sheds to the cheap tier (cgroups quota analogy).",
+    "Hierarchical memory / cache: cheap model = L1 cache (fast, frequent hits on easy queries), big model = main memory (slow, only on misses); confidence score = cache-hit predictor.",
+    "Speculative execution (CPU): draft model = branch predictor speculatively running ahead; verification = the commit stage that squashes wrong speculation - lossless by construction.",
+    "Quorum/voting consensus: self-consistency is a Raft-style majority vote over independent reasoning replicas; adaptive-consistency is early-quorum termination.",
+    "Effort dial as a thermostat/governor: a single tunable threshold trades quality for cost continuously, like a CPU frequency governor scaling with demand."
+  ],
+  "open_questions": [
+    "How well-calibrated can a LOCAL small model's self-confidence be made cheaply (logprob + hidden-state probe) so the escalation gate doesn't leak hard queries or over-escalate?",
+    "For a single frozen local model with NO bigger sibling available offline, how much of the cascade/router benefit survives when 'escalation' means only more effort (CoT/self-consistency) rather than a stronger model?",
+    "What is the real measured cost-at-equal-quality on consumer hardware (CPU/single GPU), including the overhead of the scorer/router/UQ itself, not just the headline cloud-API token savings?",
+    "Can a unified token-level deferral rule (speculative-cascade style) be implemented with self-speculation so a single model gets both latency AND quality wins with zero extra weights?",
+    "How robust is difficulty estimation under distribution shift (new query types) without retraining the router - the generalization weakness flagged across routing papers?",
+    "For Self-MoA on one local model, what diversity source (temperature, personas, prompt variants) maximizes the aggregation gain per token, and where do diminishing returns hit?"
+  ],
+  "cross_links": [
+    "OS scheduling / cgroups / priorities: difficulty -> compute-budget mapping is literally a scheduler allocating time-slices by priority; load-tunable quality dial = cgroup CPU quota under contention.",
+    "Speculative execution & branch prediction in CPUs: speculative decoding/cascades mirror speculate-then-commit/squash; acceptance rate ~ branch-prediction accuracy.",
+    "Hierarchical memory / caching: cheap-tier-first cascade = cache hierarchy; confidence = hit/miss predictor; could pair with KV-cache and prompt-caching work.",
+    "Uncertainty quantification / Jaynes / Bayesian calibration: the escalation gate is a calibrated posterior p(correct); semantic entropy and probe calibration tie directly to probabilistic-inference research.",
+    "Compilers / JIT tiering: tier-0 greedy -> tier-up on hot/hard inputs mirrors JIT tiered compilation (interpret -> baseline -> optimizing) triggered by profiling signals.",
+    "Ensemble methods / consensus protocols: self-consistency and MoA connect to classical ML ensembling and to distributed-systems quorum/voting.",
+    "Other research areas in this project: pairs with prompting/CoT-augmentation (the 'effort tiers'), RAG (another conditional escalation), and any local-model serving/quantization work (the compute the scheduler is allocating)."
+  ]
+}

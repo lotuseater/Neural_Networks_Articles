@@ -1,0 +1,247 @@
+{
+  "key": "neurosymbolic_and_verification",
+  "title": "Neurosymbolic Reasoning & Verification",
+  "area": "Neurosymbolic Reasoning & Verification (wrapping a frozen local LLM with symbolic solvers + verification layers)",
+  "summary": "The core move is to stop trusting the frozen LLM to *execute* reasoning and instead use it as a *semantic parser/translator*: the LLM maps a natural-language problem into a formal artifact (Python code, FOL, SMT/Z3 constraints, ASP, Prolog/ProbLog facts), and a deterministic external engine does the actual inference. This decouples two error sources — the LLM only has to get the translation right, while soundness of the deduction/arithmetic is guaranteed by the solver — yielding large, reproducible gains on math (PAL/PoT, SatLM), formal logic (Logic-LM +39% over standard, LINC lets a 15.5B open model beat GPT-4 CoT by 10% on ProofWriter), and code (CodeT, Self-Debug). A second family wraps the LLM in *verification* loops that need no solver: execution/unit-test feedback (Self-Debug, CodeT dual-execution), deductive self-checking of each step against its minimal premises (Natural Program), and decomposed fact-checking (CoVe). All are inference-time, training-free, and runnable locally — the dominant honest limit across every technique is *translation/formalization error*: once the NL→formal step is wrong, the solver faithfully proves the wrong thing, so an \"analytic verifier\" layer must guard the parse itself, not just the deduction. This maps directly onto the Cognos dual-role idea (LLM as proposer + a separate analytic checker) and the project's ProbLog tooling (mcp__wizard__prolog_*).",
+  "techniques": [
+    {
+      "name": "PAL / Program-of-Thoughts (PoT)",
+      "what": "LLM writes Python for the reasoning steps; a real interpreter executes it to get the answer, offloading all arithmetic/logic.",
+      "when_it_helps": "Math word problems, symbolic/algorithmic tasks, anything where the LLM decomposes correctly but mis-computes. PAL+Codex beat PaLM-540B CoT by +8% on GSM8K.",
+      "quality": "Large, reliable gains on arithmetic/algorithmic tasks because computation is exact. Limit: helps only when the answer is computable; gives nothing on soft NL judgement, and a wrong variable/setup in the generated program still produces a confidently wrong run.",
+      "cost": "Cheap: one generation + one sandboxed exec (ms). Adds a code sandbox dependency and a small latency for the run. No extra model calls in the base form.",
+      "augmentation_idea": "A 'compute-offload' interceptor: detect arithmetic/counting/date/logic subgoals in the frozen model's draft, have it emit a small Python snippet, run it in a sandbox, and splice the executed result back into the answer — the model never does mental math.",
+      "sources": [
+        {
+          "title": "PAL: Program-aided Language Models",
+          "url": "https://arxiv.org/abs/2211.10435"
+        },
+        {
+          "title": "Program of Thoughts Prompting",
+          "url": "https://arxiv.org/abs/2211.12588"
+        }
+      ]
+    },
+    {
+      "name": "Logic-LM (NL→symbolic + solver + self-refinement)",
+      "what": "LLM translates a problem into FOL / logic-programming / SMT / constraint form, a deterministic solver runs inference, and solver error messages drive a self-refine loop on the formulation.",
+      "when_it_helps": "Multi-step logical deduction, constraint puzzles, analytical reasoning (ProofWriter, FOLIO, AR-LSAT). +39.2% over standard prompting, +18.4% over CoT on average.",
+      "quality": "Strong gains and faithful (the proof is the solver's). Honest limit explicitly reported: translation/parsing errors are the primary remaining failure mode — ambiguous scope, predicate grounding, symbol mapping — which solver error messages alone cannot fully fix.",
+      "cost": "Moderate: 1 generation + solver call, plus up to N refine rounds (extra generations) when the parse is unsatisfiable. Z3/Prover9 are fast on local hardware.",
+      "augmentation_idea": "A 'formalize-then-solve' layer with a self-refine wrapper: the frozen model emits a logic spec, a local Z3/Prolog runs it, and on solver error the error string is fed back to the model to repair the spec — bounded to e.g. 3 retries to cap latency.",
+      "sources": [
+        {
+          "title": "Logic-LM (EMNLP Findings 2023)",
+          "url": "https://arxiv.org/abs/2305.12295"
+        },
+        {
+          "title": "Logic-LM code",
+          "url": "https://github.com/teacherpeterpan/Logic-LLM"
+        }
+      ]
+    },
+    {
+      "name": "LINC (LLM as semantic parser → FOL theorem prover)",
+      "what": "LLM translates premises+conclusion to first-order logic; an external FOL prover (Prover9) does deduction; majority-vote over multiple parses.",
+      "when_it_helps": "Entailment/logical-validity tasks (FOLIO, ProofWriter). Lets a small 15.5B StarCoder+ beat GPT-3.5/GPT-4 CoT by 38%/10% on ProofWriter — directly relevant to local/consumer models.",
+      "quality": "Big lift specifically for SMALL local models (the headline result). Limit: brittle to mis-parses; the paper uses k-sample voting to average out translation noise, which multiplies cost.",
+      "cost": "Higher: k samples (e.g. 10) per problem + a prover call each, then vote. Tunable k trades latency for robustness.",
+      "augmentation_idea": "An 'entailment verifier' that, for any factual/logical claim, parses the claim+evidence to FOL, runs a local prover, and votes over a few parses — returns ENTAILED / CONTRADICTED / UNKNOWN as a guard before the model commits to an answer.",
+      "sources": [
+        {
+          "title": "LINC (EMNLP 2023)",
+          "url": "https://arxiv.org/abs/2310.15164"
+        },
+        {
+          "title": "LINC code",
+          "url": "https://github.com/benlipkin/linc"
+        }
+      ]
+    },
+    {
+      "name": "SatLM (declarative spec → SAT/SMT/theorem prover)",
+      "what": "LLM emits a DECLARATIVE specification (a set of constraints) rather than an imperative program; an SMT/SAT solver derives the answer, guaranteeing correctness w.r.t. the spec and avoiding planning errors.",
+      "when_it_helps": "Problems where the solution procedure is hard but the constraints are easy to state (LSAT, BoardgameQA, a hard GSM subset). +23% over PAL on the hard GSM subset; SOTA on LSAT/BoardgameQA.",
+      "quality": "Best when imperative code would force the model to also invent the search/solve procedure; declarative offloads that. Limit: still bounded by spec-translation fidelity; underspecified/over-constrained specs fail silently or return UNSAT.",
+      "cost": "Cheap-moderate: one generation + one Z3/SMT call. Z3 runs locally in ms–s for typical puzzle sizes.",
+      "augmentation_idea": "A 'constraint-spec' mode for combinatorial/scheduling/eligibility questions: model writes Z3 constraints, solver returns the model or UNSAT-core; UNSAT-core can be surfaced back to explain over-constraint.",
+      "sources": [
+        {
+          "title": "SatLM (NeurIPS 2023)",
+          "url": "https://arxiv.org/abs/2305.09656"
+        }
+      ]
+    },
+    {
+      "name": "ProbLog / ASP / Prolog backends (probabilistic & declarative logic)",
+      "what": "LLM extracts facts + probabilities (ProbLog) or rules (ASP/Prolog); a probabilistic/declarative engine computes posterior query probabilities or stable models with explicit proof traces.",
+      "when_it_helps": "Reasoning under UNCERTAINTY (ProbLog: LLM gives plausibility scores as predicate priors, engine computes posteriors) and combinatorial logic puzzles (ASP). Good when answers are graded, not binary.",
+      "quality": "ProbLog notably lowers the burden: the LLM only needs correct probability extraction + a query, not structural programming. Limit: probability calibration from the LLM is shaky; ASP/Prolog still need faithful rule translation. 'Intermediate language matters' shows the formal-language CHOICE itself swings accuracy across LLMs.",
+      "cost": "Cheap: one extraction generation + one engine run. ProbLog/clingo run locally. The project already ships mcp__wizard__prolog_* tools.",
+      "augmentation_idea": "An 'analytic verifier' built on the existing wizard ProbLog tools: LLM proposes facts+priors+query, ProbLog computes a posterior confidence, and that posterior gates whether the orchestrator trusts the claim — the Cognos dual-role (proposer LLM + symbolic checker) realized concretely.",
+      "sources": [
+        {
+          "title": "ProbLog (KU Leuven)",
+          "url": "https://dtai.cs.kuleuven.be/problog/"
+        },
+        {
+          "title": "LLM+ASP logic puzzles case study",
+          "url": "https://arxiv.org/abs/2307.07699"
+        },
+        {
+          "title": "Intermediate Languages Matter",
+          "url": "https://arxiv.org/abs/2502.17216"
+        }
+      ]
+    },
+    {
+      "name": "Self-Debugging (execution-feedback repair loop)",
+      "what": "Model generates code, executes it, reads the runtime result/error, explains it ('rubber-duck'), and patches — no human feedback, no training.",
+      "when_it_helps": "Code generation/translation/text-to-SQL. +up to 12% on TransCoder/MBPP; SOTA on Spider. The single highest-leverage wrapper for any code-producing local model.",
+      "quality": "Reliable when execution gives a signal (errors, failing tests). Limit: silent-wrong code that runs but is semantically wrong isn't caught without tests; loops can stall on hard bugs.",
+      "cost": "Moderate: each iteration = 1 generation + 1 execution; bound iterations (e.g. ≤3) to cap cost. Execution is local and fast.",
+      "augmentation_idea": "A mandatory 'run-and-repair' wrapper around every code the frozen model emits: sandbox-execute, capture stderr/traceback, feed it back for one or two repair rounds before returning code — turns a weak local coder into a self-correcting one.",
+      "sources": [
+        {
+          "title": "Teaching LLMs to Self-Debug (ICLR 2024)",
+          "url": "https://arxiv.org/abs/2304.05128"
+        }
+      ]
+    },
+    {
+      "name": "CodeT (generated tests + dual-execution agreement)",
+      "what": "LLM generates BOTH candidate solutions and candidate tests; run all solutions × tests; pick the consensus set (RANSAC-style) of solutions agreeing on the same tests.",
+      "when_it_helps": "Selecting the best of many sampled code solutions with no ground-truth tests. +18.8% pass@1 on HumanEval over code-davinci-002.",
+      "quality": "Strong reranking signal that needs no human tests. Limit: if the model's tests are systematically wrong, consensus can lock onto a wrong solution; needs solution diversity to work.",
+      "cost": "Higher: sample K solutions + M tests + K×M executions. Parallelizable; executions are cheap locally but K×M grows.",
+      "augmentation_idea": "A 'self-test reranker': for any function the local model writes, have it also emit unit tests, run the cross-product, and return the consensus solution + a confidence = fraction of agreeing tests — a verification score the orchestrator can act on.",
+      "sources": [
+        {
+          "title": "CodeT (ICLR 2023)",
+          "url": "https://arxiv.org/abs/2207.10397"
+        }
+      ]
+    },
+    {
+      "name": "Natural Program / Deductive Verification (step-wise self-check)",
+      "what": "Reasoning is written so each step lists the MINIMAL set of premises it uses; a separate verification pass checks each step in isolation against only those premises.",
+      "when_it_helps": "Long deductive chains where one bad step poisons the answer. Filters out chains with invalid steps, improving reliability of CoT without a solver.",
+      "quality": "Improves trust in long reasoning by localizing errors; solver-free so it works on pure-NL reasoning. Limit: the verifier is the same frozen LLM, so it shares blind spots; verifies logical step-validity, not factual truth of premises.",
+      "cost": "Moderate: one structured generation + one verification call per step (or batched). More calls than plain CoT but each verification context is small.",
+      "augmentation_idea": "A 'deductive-checker' layer: force the frozen model to emit reasoning in premise-tagged steps, then run a cheap per-step entailment check (model or local prover) and reject/retry any step whose premises don't entail its conclusion.",
+      "sources": [
+        {
+          "title": "Deductive Verification of CoT (NeurIPS 2023)",
+          "url": "https://arxiv.org/abs/2306.03872"
+        }
+      ]
+    },
+    {
+      "name": "Chain-of-Verification (CoVe)",
+      "what": "Draft answer → generate independent verification questions → answer them WITHOUT seeing the draft (to avoid bias) → revise the answer using the verified facts.",
+      "when_it_helps": "Factual/list/long-form generation prone to hallucination (Wikidata lists, MultiSpanQA, long-form). CoVe-Llama beat InstructGPT/ChatGPT/PerplexityAI on long-form.",
+      "quality": "Cuts hallucinations notably; fully training-free and solver-free. Limit: independent verification only helps if the model actually knows the fact; it reduces self-consistency errors, not pure knowledge gaps (pair with retrieval for those).",
+      "cost": "Higher: ~3–4 sequential LLM passes (draft, plan questions, answer each, revise). Verification answers can be parallelized to cut latency.",
+      "augmentation_idea": "A 'fact-check pass' wrapper for factual answers: after drafting, auto-generate a few verification questions, answer them in fresh isolated contexts, and reconcile — bolt retrieval onto the verification step for knowledge gaps.",
+      "sources": [
+        {
+          "title": "Chain-of-Verification (ACL Findings 2024)",
+          "url": "https://arxiv.org/abs/2309.11495"
+        }
+      ]
+    },
+    {
+      "name": "Formal output validation / type & schema checking (compiler-semantics tie-in)",
+      "what": "Validate the model's output against a formal contract — JSON schema, type checker, grammar/CFG-constrained decoding, or compiler semantic analysis — and reject/repair on violation.",
+      "when_it_helps": "Structured output (tool calls, configs, code), where 'looks right' isn't enough. Constrained decoding guarantees syntactic validity by construction; type/semantic checks catch ill-typed but parseable output.",
+      "quality": "Hard guarantees on FORM (schema/grammar/type) very cheaply; constrained decoding never emits invalid syntax. Limit: validates structure, not semantic correctness — a well-typed program can still be logically wrong (hence pair with execution/tests).",
+      "cost": "Very cheap: grammar-constrained decoding is near-free at inference (e.g. llama.cpp GBNF, Outlines/LMQL); a type-check/compile pass is a fast local subprocess.",
+      "augmentation_idea": "A 'semantic-analysis gate' inspired by compiler front-ends: constrain decoding to the target grammar, then run a type-check/compile/schema-validate pass and feed any error back for one repair round — guarantees the orchestrator only ever consumes well-formed, well-typed artifacts.",
+      "sources": [
+        {
+          "title": "Grammar-constrained decoding (GBNF, llama.cpp)",
+          "url": "https://github.com/ggerganov/llama.cpp/blob/master/grammars/README.md"
+        },
+        {
+          "title": "Outlines: structured generation",
+          "url": "https://github.com/dottxt-ai/outlines"
+        }
+      ]
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "Logic-LM: Empowering LLMs with Symbolic Solvers for Faithful Logical Reasoning",
+      "url": "https://arxiv.org/abs/2305.12295",
+      "why": "Canonical NL→symbolic+solver pipeline with a self-refinement loop and explicit error analysis naming translation as the bottleneck — the template for the 'analytic verifier' layer."
+    },
+    {
+      "title": "LINC: A Neurosymbolic Approach Combining LMs with First-Order Logic Provers",
+      "url": "https://arxiv.org/abs/2310.15164",
+      "why": "Shows a SMALL 15.5B open model + FOL prover beats GPT-4 CoT — the strongest evidence that this wrapper specifically uplifts local/consumer models."
+    },
+    {
+      "title": "SatLM: Satisfiability-Aided Language Models via Declarative Prompting",
+      "url": "https://arxiv.org/abs/2305.09656",
+      "why": "Declarative (constraints) vs imperative (code) offloading; beats PAL by 23% on hard math and sets the Z3/SMT-in-the-loop design point."
+    },
+    {
+      "title": "PAL: Program-aided Language Models",
+      "url": "https://arxiv.org/abs/2211.10435",
+      "why": "The cheapest, highest-ROI offload (Python interpreter for arithmetic/logic); easiest 'extra layer' to ship and benchmark first."
+    },
+    {
+      "title": "Teaching LLMs to Self-Debug",
+      "url": "https://arxiv.org/abs/2304.05128",
+      "why": "Canonical training-free execution-feedback repair loop; the universal wrapper for any code the local model emits."
+    },
+    {
+      "title": "Deductive Verification of Chain-of-Thought Reasoning (Natural Program)",
+      "url": "https://arxiv.org/abs/2306.03872",
+      "why": "Solver-free per-step verification via minimal-premise tagging — applies to pure-NL reasoning where no formalization exists."
+    },
+    {
+      "title": "Chain-of-Verification Reduces Hallucination in LLMs",
+      "url": "https://arxiv.org/abs/2309.11495",
+      "why": "The factual-hallucination verification layer (independent, unbiased re-checking) that complements the solver layers for knowledge-heavy tasks."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. Thesis: use the frozen LLM as a translator, not an executor (decoupling translation error from deduction error)",
+    "2. The offload spectrum: imperative code (PAL/PoT) → declarative constraints (SatLM) → pure logic (Logic-LM/LINC/ASP/Prolog/ProbLog)",
+    "3. Solver backends for local hardware: Python sandbox, Z3/SMT, Prover9/FOL, clingo/ASP, ProbLog — footprint, latency, install",
+    "4. Verification layers without a solver: execution feedback (Self-Debug, CodeT), deductive self-check (Natural Program), fact-check decomposition (CoVe)",
+    "5. Formal output validation: grammar-constrained decoding + type/schema/compiler semantic checks",
+    "6. The honest bottleneck: NL→formal translation errors, self-refine loops, and k-sample voting — what they fix and what they don't",
+    "7. The 'analytic verifier' layer design: Cognos dual-role (proposer LLM + symbolic checker) realized on the wizard ProbLog/Prolog tooling",
+    "8. Cost/quality decision table: which layer for math vs logic vs code vs factual, with latency/token budgets",
+    "9. Negative results & failure modes: silent-wrong specs, miscalibrated ProbLog priors, shared-blind-spot self-verifiers, intermediate-language sensitivity",
+    "10. Recommended minimal stack to prototype first (PAL + Self-Debug + constrained decoding + a ProbLog gate)"
+  ],
+  "techniques_note_unused": "ignore",
+  "cross_links": [
+    "Cognos dual-role: LLM-as-proposer + a separate analytic/symbolic checker is exactly the Logic-LM/LINC split — the checker is the solver",
+    "Project's wizard ProbLog/Prolog MCP tools (mcp__wizard__prolog_create_kb/add_facts/query) are a ready-made symbolic verification backend for the 'analytic verifier' layer",
+    "Compiler semantic analysis: formal output validation = type-checking/semantic-analysis pass over LLM output; grammar-constrained decoding = parser/CFG enforcement at decode time",
+    "Jaynes/Bayesian confidence: ProbLog posteriors and CoVe/voting give calibrated confidence scores the orchestrator can act on (ties to mcp__wizard__bayesian_confidence / calibration_stats)",
+    "OS paging / scaffolding: solver calls and execution sandboxes are 'external memory/compute' the frozen model pages out to — the same offload pattern as tool use",
+    "Self-consistency / majority voting: LINC's k-parse voting and CodeT's consensus sets are the verification analogue of sampling-based ensembling",
+    "Retrieval (RAG): CoVe's verification-question step should be backed by retrieval to fix knowledge gaps the self-check alone cannot"
+  ],
+  "metaphors_or_framings": [
+    "The LLM as a flaky compiler front-end: it parses messy NL into an intermediate representation; a trusted backend (solver) does code-gen/optimization soundly — so guard the parser, not the optimizer.",
+    "Proposer vs prosecutor: the model proposes, a symbolic 'analytic verifier' cross-examines; only solver-survivable claims pass (Cognos dual-role).",
+    "Offloading mental math to a calculator the model is forced to use — competence becomes a property of the wrapper, not the weights.",
+    "Type system for thoughts: constrained decoding + schema/type checks make whole classes of malformed reasoning unrepresentable, like a compiler rejecting ill-typed programs.",
+    "Translation is the last mile and the weakest link: a perfect solver faithfully proves a wrong theorem if the spec is wrong — so the verifier's real job is verifying the formalization, not the deduction."
+  ],
+  "open_questions": [
+    "How to detect a BAD formalization automatically (the dominant failure) without ground truth — round-trip back-translation, consistency across k parses, or a second model as critic?",
+    "Latency budget on consumer hardware: how many self-refine/self-debug rounds and how large a k-sample vote before the wrapper costs more than just using a bigger model?",
+    "Calibration of LLM-supplied ProbLog priors — are single-forward-pass plausibility scores trustworthy enough to drive posteriors, and how to recalibrate locally?",
+    "Which intermediate language per task/model? 'Intermediate Languages Matter' shows it swings accuracy — is there a cheap auto-selection or should it be fixed per domain?",
+    "When does self-verification share the generator's blind spots (same frozen model) and give false confidence, vs genuinely catching errors — and when must the verifier be a different engine (solver) not the LLM?",
+    "Routing: a cheap classifier to decide whether a query needs the symbolic layer at all, so easy queries skip the latency tax.",
+    "Composability: do PAL + Self-Debug + CoVe + a ProbLog gate stack additively, or do their costs/conflicts dominate?"
+  ]
+}

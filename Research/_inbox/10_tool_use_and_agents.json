@@ -1,0 +1,254 @@
+{
+  "key": "tool_use_and_agents",
+  "title": "Tool Use & Agentic Scaffolding",
+  "area": "Tool Use & Agentic Scaffolding around a frozen local LLM",
+  "summary": "Tool use and agentic scaffolding wrap a frozen model in an external control loop that lets it offload sub-problems it is bad at (exact arithmetic, fresh facts, code execution, state) to deterministic external tools, and to act over multiple steps. The central framing for this research goal is tools-as-syscalls: the model runs in a sandboxed \"user space\" doing fuzzy language reasoning, and emits a structured call (a syscall/interrupt) that traps into a trusted, deterministic \"kernel\" (Python, search, a DB, a calculator) which returns a result the model could never compute reliably itself. This is the single highest-leverage way to make a SMALL local model punch above its weight: a 7B-8B model with a calculator and a code interpreter beats a much larger model doing mental math, because correctness moves out of the weights and into the runtime. The honest catch is compounding error and latency: every extra step multiplies failure probability and adds a full forward pass plus tool round-trip, so deep autonomous loops on weak local models frequently degrade rather than improve quality. The winning local recipe is shallow, constrained, verifiable loops (1-3 tool calls, hard step caps, validated arguments, a final verifier) rather than open-ended ReAct/AutoGPT-style autonomy.",
+  "techniques": [
+    {
+      "name": "Structured function/tool calling (constrained decoding)",
+      "what": "Model emits a JSON/structured call naming a tool + typed arguments; a runtime executes it and feeds the result back.",
+      "when_it_helps": "Any task needing fresh facts, exact computation, or side effects; the backbone all other patterns build on.",
+      "quality": "Large gains when the alternative is the model hallucinating a fact/number. Limit: small local models produce malformed JSON or hallucinated tool/arg names; quality hinges on schema discipline, not the loop itself.",
+      "cost": "One extra forward pass per call + tool latency; near-zero if arguments are short. Grammar-constrained decoding adds negligible per-token overhead.",
+      "augmentation_idea": "Wrap the frozen model with a grammar/JSON-schema-constrained decoder (llama.cpp GBNF, Outlines, XGrammar, lm-format-enforcer) so the tool call is SYNTACTICALLY GUARANTEED valid at the token level. This is the cheapest, highest-ROI 'extra layer' for a local model: it eliminates the #1 small-model failure (malformed calls) with no weight change and almost no latency.",
+      "sources": [
+        {
+          "title": "Outlines: structured/grammar-constrained generation",
+          "url": "https://github.com/dottxt-ai/outlines"
+        },
+        {
+          "title": "llama.cpp GBNF grammars",
+          "url": "https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md"
+        }
+      ]
+    },
+    {
+      "name": "ReAct (reason + act, interleaved)",
+      "what": "Interleave free-text Thought, structured Action (tool call), and Observation (tool result) in a loop until the model emits a final answer.",
+      "when_it_helps": "Multi-hop QA, knowledge-grounded tasks, and exploratory tasks where the next action depends on prior observations.",
+      "quality": "Reduces hallucination vs pure chain-of-thought by grounding each step in real observations and improves multi-hop accuracy. Limit on small models: thoughts wander, the loop fails to terminate, or it loops on a failing action; gains shrink and can invert without a step cap and a verifier.",
+      "cost": "N tool calls => N+ forward passes; latency and token cost grow linearly with steps and the transcript balloons (re-reading all prior observations each step).",
+      "augmentation_idea": "Add a thin ReAct controller layer with a HARD step budget (e.g. <=3), a loop-detector that aborts on repeated identical actions, and observation summarization so the context does not grow unbounded. Keep Thoughts short and force the Action into the constrained grammar above.",
+      "sources": [
+        {
+          "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+          "url": "https://arxiv.org/abs/2210.03629"
+        },
+        {
+          "title": "ReAct project page + code",
+          "url": "https://react-lm.github.io/"
+        }
+      ]
+    },
+    {
+      "name": "PAL / Program-Aided Language (code interpreter)",
+      "what": "Model writes a Python program as its reasoning trace; a real interpreter executes it and the runtime (not the model) produces the answer.",
+      "when_it_helps": "Arithmetic, symbolic math, counting, date logic, data manipulation, any task where the model decomposes correctly but mis-executes.",
+      "quality": "Large, well-replicated gains on math word problems (e.g. GSM8K) by offloading the solve step to the interpreter; strictly better than chain-of-thought when the bottleneck is execution, not decomposition. Limit: helps only when the model can WRITE correct code; on logic-light tasks it adds nothing.",
+      "cost": "One generation + one sandboxed code run; very cheap and the most favorable cost/quality ratio of any technique here for quantitative tasks.",
+      "augmentation_idea": "Bolt a sandboxed Python tool (subprocess/pyodide/WASM) onto the local model and a router that detects quantitative prompts and forces a 'write code, then execute' path. This is the single biggest competence boost a small local model can get cheaply: exact computation moves entirely out of the weights into the interpreter (the canonical syscall).",
+      "sources": [
+        {
+          "title": "PAL: Program-aided Language Models",
+          "url": "https://arxiv.org/abs/2211.10435"
+        },
+        {
+          "title": "PAL project page",
+          "url": "https://reasonwithpal.com/"
+        }
+      ]
+    },
+    {
+      "name": "Self-Ask with search",
+      "what": "Model explicitly decomposes a question into follow-up sub-questions, answers each (optionally via a search tool), then composes the final answer.",
+      "when_it_helps": "Compositional / multi-hop factual questions where the model knows the parts but fails to chain them.",
+      "quality": "Narrows the 'compositionality gap' beyond plain chain-of-thought; the explicit follow-up structure also gives a clean, reliable hook to insert a search engine. Limit: rigid template; weak on tasks that are not cleanly decomposable.",
+      "cost": "A few extra sub-question generations + optional search calls; modest and predictable.",
+      "augmentation_idea": "Add a self-ask prompt template + retrieval tool as a selectable 'mode' for multi-hop factual prompts. The structured follow-up format is easy to parse, so a small model stays on-rails better than with free-form ReAct.",
+      "sources": [
+        {
+          "title": "Measuring and Narrowing the Compositionality Gap (Self-Ask)",
+          "url": "https://arxiv.org/abs/2210.03350"
+        },
+        {
+          "title": "self-ask code",
+          "url": "https://github.com/ofirpress/self-ask"
+        }
+      ]
+    },
+    {
+      "name": "Toolformer-style tool selection",
+      "what": "Self-supervised approach where the model learns where/when to insert API calls by checking which calls reduce next-token loss; yields a model that decides which tool to call and with what args.",
+      "when_it_helps": "Knowing WHEN a tool is worth calling and picking the right one, without hand-written routing rules.",
+      "quality": "Improves zero-shot tool use so a small model rivals much larger tool-less models. Limit for THIS goal: the original method fine-tunes weights (out of scope for a frozen model) -- the transferable idea is the trigger/selection signal, not the training.",
+      "cost": "At inference, just the normal call cost; the (excluded) cost is the offline data-construction pass.",
+      "augmentation_idea": "Replicate the BENEFIT without retraining: a cheap external 'should-I-call-a-tool' gate -- a tiny classifier or an embedding similarity check between the query and each tool's description -- that decides per-prompt whether to invoke a tool and which one, leaving base weights frozen. This is a Toolformer-in-spirit router as an extra layer.",
+      "sources": [
+        {
+          "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+          "url": "https://arxiv.org/abs/2302.04761"
+        }
+      ]
+    },
+    {
+      "name": "Tool retrieval for large tool libraries (RAG-over-tools)",
+      "what": "Instead of stuffing all tool schemas into the prompt, retrieve the top-k relevant tools per query via embedding similarity and expose only those.",
+      "when_it_helps": "Whenever the tool library is large (dozens to thousands), which is exactly when a small model's limited context and weak selection break down.",
+      "quality": "Keeps the prompt small and tool selection accurate at scale; a neural API retriever lets even a small model 'use' thousands of APIs. Limit: retriever misses cap end-to-end accuracy (a tool not retrieved can never be called).",
+      "cost": "One embedding lookup per query (milliseconds, local); SAVES tokens by not listing every schema, so it is often net-cheaper than the naive approach.",
+      "augmentation_idea": "Put a local vector index over tool descriptions in front of the model; embed the query, retrieve top-k tool schemas, inject only those. Essential for small-context local models -- turns 'too many tools to fit/choose' into a tractable k<=5 choice. Directly the syscall-table-lookup analogy.",
+      "sources": [
+        {
+          "title": "ToolLLM: Mastering 16000+ Real-world APIs (neural API retriever)",
+          "url": "https://arxiv.org/abs/2307.16789"
+        },
+        {
+          "title": "ToolBench / ToolLLM code",
+          "url": "https://github.com/openbmb/toolbench"
+        }
+      ]
+    },
+    {
+      "name": "Planner + Executor (decoupled orchestration)",
+      "what": "One role/prompt produces a multi-step plan up front; a separate executor role carries out each step (often with tools), optionally re-planning on failure.",
+      "when_it_helps": "Longer tasks where interleaved ReAct drifts; separating 'decide the whole plan' from 'do each step' reduces myopic local errors.",
+      "quality": "More globally coherent than step-by-step ReAct on long-horizon tasks and isolates planning failures from execution failures (easier to debug/verify). Limit: a bad up-front plan with no replanning is brittle; small models write shallow plans.",
+      "cost": "At least one planning pass + per-step execution passes; higher fixed cost than a single ReAct loop but fewer wasted exploratory steps.",
+      "augmentation_idea": "Run planner and executor as two prompt 'personas' on the SAME frozen local model (no second model needed), with a validator between them that rejects empty/circular plans before execution begins. Cheap separation-of-concerns that raises reliability without extra weights.",
+      "sources": [
+        {
+          "title": "Plan-and-Solve Prompting",
+          "url": "https://arxiv.org/abs/2305.04091"
+        },
+        {
+          "title": "ReAct (contrasts interleaved vs plan-then-act)",
+          "url": "https://arxiv.org/abs/2210.03629"
+        }
+      ]
+    },
+    {
+      "name": "Reflexion / verbal self-correction loop",
+      "what": "After a failed attempt (caught by a tool/test/verifier), the model writes a short verbal 'reflection' on what went wrong and retries, keeping reflections in an episodic memory buffer -- reinforcement via language, not gradients.",
+      "when_it_helps": "Tasks with a cheap external success signal (unit tests, a checker, a search-grounded fact check) where a second try can succeed.",
+      "quality": "Sizable gains on coding/decision/reasoning tasks over a single attempt WHEN a reliable feedback signal exists. Limit: with no trustworthy signal it just rationalizes wrong answers; small models often reflect incorrectly and loop.",
+      "cost": "Multiplies cost by the retry count (k attempts ≈ k× passes); only worth it when the verifier is cheap and accurate.",
+      "augmentation_idea": "Add a retry-with-reflection wrapper GATED ON A DETERMINISTIC verifier (run the unit test / re-check the cited source) -- never reflect without an external pass/fail signal. This is the safe, frozen-model way to get self-correction; the verifier is what stops the small model from confidently looping on a wrong answer.",
+      "sources": [
+        {
+          "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2303.11366"
+        },
+        {
+          "title": "Reflexion code",
+          "url": "https://github.com/noahshinn/reflexion"
+        }
+      ]
+    },
+    {
+      "name": "Computer / browser / GUI use",
+      "what": "Model drives a real browser or OS via actions (click, type, navigate, read screen) to accomplish web/desktop tasks.",
+      "when_it_helps": "Tasks that require interacting with live software/web UIs no API exposes.",
+      "quality": "Unlocks genuinely new capability (real task completion), but current success rates on open web benchmarks are LOW and brittle, and small local models are weak at the grounding/visual steps. Honestly: high capability ceiling, low present reliability, especially locally.",
+      "cost": "Very high latency (page loads, screenshots, many steps), large multimodal/long contexts, and severe compounding error over long action chains.",
+      "augmentation_idea": "For a local model, prefer constrained, templated automations (accessibility-tree/DOM actions over raw pixels, a fixed allow-list of actions, a verifier on each step) over open-ended autonomy. Treat each UI action as a guarded syscall with a post-condition check; do NOT hand a weak local model an open browser loop.",
+      "sources": [
+        {
+          "title": "WebArena: realistic web agent benchmark (shows low success rates)",
+          "url": "https://arxiv.org/abs/2307.13854"
+        },
+        {
+          "title": "ReAct (origin of act-observe web interaction)",
+          "url": "https://arxiv.org/abs/2210.03629"
+        }
+      ]
+    },
+    {
+      "name": "Blackboard / shared-state orchestration",
+      "what": "Multiple roles or steps read/write a shared structured workspace (the 'blackboard') instead of passing everything through one linear transcript.",
+      "when_it_helps": "Multi-step or multi-role tasks where intermediate results must persist and be selectively consumed without re-reading the whole history.",
+      "quality": "Keeps each step's context small and focused (better for limited-context local models) and makes state inspectable/verifiable. Limit: added engineering; overkill for short single-tool tasks.",
+      "cost": "Mostly engineering cost; at runtime it SAVES tokens by giving each step only the relevant slice of state rather than the full transcript.",
+      "augmentation_idea": "Give the frozen local model an external structured memory/scratchpad (a JSON store) that the controller reads/writes between steps, injecting only the relevant fields per call. This is the 'kernel data structures' to the model's syscalls -- it externalizes state the small model cannot reliably hold in-context.",
+      "sources": [
+        {
+          "title": "Blackboard pattern (classic AI architecture overview)",
+          "url": "https://en.wikipedia.org/wiki/Blackboard_system"
+        },
+        {
+          "title": "Reflexion (episodic memory buffer as shared state)",
+          "url": "https://arxiv.org/abs/2303.11366"
+        }
+      ]
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "url": "https://arxiv.org/abs/2210.03629",
+      "why": "The canonical reason+act loop; defines the Thought/Action/Observation pattern every agent framework copies and is honest about when grounding helps."
+    },
+    {
+      "title": "PAL: Program-aided Language Models",
+      "url": "https://arxiv.org/abs/2211.10435",
+      "why": "The clearest demonstration that offloading the SOLVE step to a Python interpreter (a syscall) beats in-weights computation -- the highest-ROI augmentation for a small local model."
+    },
+    {
+      "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+      "url": "https://arxiv.org/abs/2302.04761",
+      "why": "Foundational framing of when/which-tool selection; transfer the selection signal to a frozen-model router (don't replicate the fine-tuning)."
+    },
+    {
+      "title": "Measuring and Narrowing the Compositionality Gap (Self-Ask)",
+      "url": "https://arxiv.org/abs/2210.03350",
+      "why": "Structured decompose-then-search pattern that is easy to keep a small model on-rails with, and quantifies the multi-hop failure mode."
+    },
+    {
+      "title": "ToolLLM: Facilitating LLMs to Master 16000+ Real-world APIs",
+      "url": "https://arxiv.org/abs/2307.16789",
+      "why": "Best source on tool RETRIEVAL at scale (neural API retriever) -- the key to large tool libraries on limited-context local models."
+    },
+    {
+      "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "url": "https://arxiv.org/abs/2303.11366",
+      "why": "Verbal, weight-frozen self-correction via episodic memory -- the safe way to get retry/self-improvement on a frozen model, contingent on an external verifier."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. Framing: tools as syscalls / interrupts -- user-space (fuzzy reasoning) vs kernel (deterministic runtime)",
+    "2. The structured call substrate: function calling + grammar/schema-constrained decoding (the cheapest, must-have local layer)",
+    "3. Code as the universal syscall: PAL / code-interpreter for exact computation",
+    "4. The act-observe loop: ReAct, and its failure modes (drift, non-termination, context blow-up) on small models",
+    "5. Decomposition patterns: Self-Ask with search; compositionality gap",
+    "6. Tool selection and retrieval: Toolformer-style gating + RAG-over-tools for large libraries",
+    "7. Orchestration: planner+executor, blackboard/shared-state, episodic memory",
+    "8. Self-correction: Reflexion and the verifier requirement (never reflect without a ground-truth signal)",
+    "9. Computer/browser use: high ceiling, low present reliability -- constrain it for local models",
+    "10. Cost & failure-mode honesty: compounding error, latency per step, when a loop HURTS",
+    "11. Concrete extra-layer stack for a frozen local model (constrained decoder -> router -> retriever -> shallow loop -> verifier)"
+  ],
+  "cross_links": [
+    "OS syscalls/interrupts: tool calls trap from model 'user space' into a deterministic 'kernel'; constrained decoding == the ABI/calling convention; tool retrieval == syscall-table lookup; blackboard == kernel data structures",
+    "RAG / retrieval area: tool retrieval is RAG applied to tool schemas instead of documents; same embedding index machinery",
+    "Constrained decoding / grammars: GBNF/Outlines/XGrammar overlap with any 'structured output' technique elsewhere in the research",
+    "Verification & self-consistency: Reflexion and retry loops depend on an external verifier -- ties to the verification/critic area",
+    "Compilers/interpreters: PAL hands reasoning to a real interpreter; the model becomes a code generator whose target is a trusted runtime",
+    "Memory/paging: episodic memory + observation summarization is context-window management analogous to OS paging (evict/summarize what won't fit)"
+  ],
+  "metaphors_or_framings": [
+    "Tools as syscalls: the frozen model is an untrusted user-space process that traps into a trusted kernel (Python, search, DB) for anything requiring correctness, fresh state, or side effects.",
+    "Constrained decoding as the calling convention / ABI: the grammar guarantees a well-formed syscall so the 'kernel' never receives garbage arguments.",
+    "ReAct as a polling event loop; tool errors as exceptions the model must catch and handle rather than ignore.",
+    "Compounding error as a reliability budget: per-step success p over n steps gives p^n -- weak local models burn the budget fast, so cap n and verify.",
+    "The blackboard as kernel memory and the controller as the scheduler deciding which role runs next.",
+    "Small-model-with-tools as a thin client + powerful server: keep the weights small, push correctness to deterministic services."
+  ],
+  "open_questions": [
+    "At what model size / quantization does an autonomous ReAct loop start HELPING rather than hurting on local hardware, and what is the empirical step-count sweet spot?",
+    "How reliably can a 7B-8B local model emit valid tool calls with grammar-constrained decoding vs without -- what is the measured malformed-call rate delta?",
+    "Cheapest effective tool-selection gate for a frozen model: embedding similarity vs a tiny trained classifier vs letting the model choose from a retrieved top-k?",
+    "How much does observation summarization vs raw transcript change multi-step accuracy and latency on small models?",
+    "Can a deterministic verifier alone (no reflection) capture most of Reflexion's gains on a frozen local model, avoiding the small-model bad-reflection trap?",
+    "What is the real end-to-end latency budget of a 2-3 step tool loop on consumer hardware, and which step (forward pass vs tool round-trip) dominates?",
+    "Local browser/computer use: does DOM/accessibility-tree grounding close enough of the small-model reliability gap to be usable, or is it still too brittle?"
+  ]
+}

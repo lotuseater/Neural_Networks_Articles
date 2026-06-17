@@ -1,0 +1,198 @@
+{
+  "key": "probabilistic_bayesian_layer",
+  "title": "Probabilistic / Bayesian Confidence Layer",
+  "area": "Probabilistic / Bayesian Confidence Layer (a calibrated belief + abstention wrapper over a frozen local LLM)",
+  "summary": "A frozen local LLM emits tokens but no trustworthy belief state: its raw softmax probabilities are systematically over-confident (Guo 2017), and after RLHF the conditional probabilities become badly mis-calibrated while verbalized confidence is often better (Tian 2023). The cheapest, highest-leverage \"extra layer\" is therefore a post-hoc probabilistic shell that (1) calibrates the model's confidence signal (temperature/Platt scaling on a tiny held-out set), (2) fuses evidence across multiple samples/prompts/seeds (self-consistency = Bayesian-style vote; semantic entropy = entropy over meaning-clusters for hallucination detection), and (3) decides to answer or abstain under a distribution-free guarantee (conformal prediction / conformal abstention). This maps directly onto a Jaynes plausible-reasoning engine: logprobs become plausibilities, independent samples become evidence to combine by product/sum rules, and a decibel-confidence threshold drives the \"I don't know\" gate. The honest cost is that the strongest signals (semantic entropy, self-consistency) require K extra generations (5-10x latency), so the design target is a tiered layer that uses cheap single-pass signals first and escalates to multi-sample fusion only near the decision boundary.",
+  "techniques": [
+    {
+      "name": "Temperature / Platt scaling (post-hoc calibration)",
+      "what": "A single scalar T (or 2-param Platt logistic) fit on a small held-out set rescales logits so confidence matches empirical accuracy; accuracy-preserving (monotone).",
+      "when_it_helps": "Whenever you have access to logprobs and a few hundred labeled examples; turns over-confident softmax into usable plausibilities for an abstention threshold.",
+      "quality": "Reliably cuts Expected Calibration Error, often by ~50%+, at essentially zero inference cost. Limit: only rescales an existing ranking, cannot fix a wrong confidence ORDERING, and a single global T is weak under distribution shift or for RLHF models whose logits are badly distorted.",
+      "cost": "Near-zero: one extra scalar multiply at decode; fitting is a 1-D optimization over a small cached set. No extra generations.",
+      "sources": [
+        {
+          "title": "On Calibration of Modern Neural Networks (Guo et al., 2017)",
+          "url": "https://arxiv.org/abs/1706.04599"
+        }
+      ],
+      "augmentation_idea": "A thin calibration wrapper: cache ~200-500 (prompt, answer, correct?) tuples from the local model, fit T (and optionally per-domain bins / isotonic regression), then at runtime map raw token-logprob -> calibrated p(correct). This calibrated p is the plausibility fed to the Cognos decibel-confidence belief node."
+    },
+    {
+      "name": "Verbalized confidence (ask the model for a number/word)",
+      "what": "Prompt the frozen model to emit its own confidence (e.g. 'Confidence: 0-100%' or a linguistic hedge), then map that to a probability.",
+      "when_it_helps": "RLHF/instruct models where token logprobs are unavailable (API) or distorted; multi-step or tool-using answers where token-prob is meaningless.",
+      "quality": "For strong RLHF models, verbalized confidence is often BETTER calibrated than logprobs (Tian 2023, ~50% relative ECE reduction on TriviaQA/SciQ/TruthfulQA). Negative results: still over-confident in absolute terms, clusters at round numbers, degrades for tool/web-browsing agents and for reasoning models, and is gameable by prompt wording.",
+      "cost": "Cheap: a few extra output tokens per query (one short follow-up or an appended field). No extra full generations needed.",
+      "sources": [
+        {
+          "title": "Just Ask for Calibration (Tian et al., EMNLP 2023)",
+          "url": "https://arxiv.org/abs/2305.14975"
+        }
+      ],
+      "augmentation_idea": "Treat verbalized confidence as ONE evidence source, not ground truth: collect it, then re-calibrate it with the same held-out Platt/isotonic map, and FUSE it with logprob-based and self-consistency signals rather than trusting it alone."
+    },
+    {
+      "name": "Self-consistency (sample-K + majority/weighted vote)",
+      "what": "Sample K diverse chains via temperature/nucleus decoding, aggregate the FINAL answers by (weighted) majority; vote share is a confidence estimate.",
+      "when_it_helps": "Reasoning/QA with a small discrete answer space (math, multiple-choice, extraction); also a strong confidence signal even when you keep only the modal answer.",
+      "quality": "Large accuracy gains on reasoning (e.g. +17.9% GSM8K, +11% SVAMP over greedy CoT) and the agreement fraction is a usable Bayesian-style posterior. Limits: K-fold latency, helps little for open-ended free-form text (no clean answer to vote on), and can be confidently wrong when all samples share the same bias.",
+      "cost": "K x generation cost (K typically 5-40). The dominant latency item in this whole layer; mitigate with early-stopping / adaptive-K.",
+      "sources": [
+        {
+          "title": "Self-Consistency Improves Chain of Thought Reasoning (Wang et al., 2022/ICLR 2023)",
+          "url": "https://arxiv.org/abs/2203.11171"
+        }
+      ],
+      "augmentation_idea": "A Bayesian evidence-fusion node: treat each sampled chain as an independent observation, combine vote counts with a Dirichlet/Beta posterior (not a bare fraction) so K=3 agreement != K=30 agreement, and expose the posterior mean + credible interval as the belief; abstain when the interval straddles the threshold."
+    },
+    {
+      "name": "Semantic entropy (entropy over meaning-clusters)",
+      "what": "Sample K answers, cluster them by bidirectional entailment (semantic equivalence) using an NLI model, compute entropy over the CLUSTER probabilities; high semantic entropy = confabulation.",
+      "when_it_helps": "Free-form generation / QA where naive token entropy fails because many surface strings mean the same thing; the leading black-box hallucination/confabulation detector.",
+      "quality": "Detects confabulations markedly better than token-entropy and verbalized baselines across models and datasets (Nature 2024). Limits: needs K samples PLUS an entailment-clustering pass (~5-10x compute), an extra NLI model, and detects only confabulation-type errors (not systematic/consistent falsehoods the model believes).",
+      "cost": "K generations + O(K^2) or clustered entailment checks via a small local NLI model. Highest-cost signal here; the Probes variant below is the cheap approximation.",
+      "sources": [
+        {
+          "title": "Detecting hallucinations in LLMs using semantic entropy (Farquhar, Kossen, Kuhn, Gal — Nature 2024)",
+          "url": "https://www.nature.com/articles/s41586-024-07421-0"
+        },
+        {
+          "title": "Semantic Uncertainty (Kuhn, Gal, Farquhar — ICLR 2023)",
+          "url": "https://arxiv.org/abs/2302.09664"
+        }
+      ],
+      "augmentation_idea": "A 'meaning-cluster' confidence node: run a small local entailment model (e.g. a quantized NLI/DeBERTa) over K samples to group by meaning, feed cluster-entropy into the belief engine as the hallucination-risk channel that gates the abstain decision for open-ended answers."
+    },
+    {
+      "name": "Semantic Entropy Probes (SEP) — cheap single-pass approximation",
+      "what": "A lightweight linear probe trained on the frozen model's hidden states to predict semantic entropy from ONE generation, removing the K-sample cost.",
+      "when_it_helps": "When you have hidden-state access (local model!) and want semantic-entropy-grade hallucination signal at single-generation latency.",
+      "quality": "Approaches semantic-entropy detection quality at ~1/10 the cost; the single most relevant technique for a LOCAL model since you control the weights/activations. Limit: probe must be trained per-model/per-layer on a labeled set and generalizes imperfectly off-distribution.",
+      "cost": "~Zero extra generations: one forward pass + a tiny linear probe. One-time probe-training cost on a small labeled set.",
+      "sources": [
+        {
+          "title": "Semantic Entropy Probes (Kossen et al., 2024)",
+          "url": "https://arxiv.org/abs/2406.15927"
+        }
+      ],
+      "augmentation_idea": "Train SEPs on the local model's mid-layer activations once; at runtime read the probe output as a cheap per-token/per-answer hallucination score that decides whether to ESCALATE to full K-sample semantic entropy only for borderline cases (tiered confidence)."
+    },
+    {
+      "name": "Conformal prediction / conformal abstention (distribution-free guarantee)",
+      "what": "Using a calibration set, pick a nonconformity-score threshold so the prediction SET (or the answer/abstain decision) contains the truth with user-set probability 1-alpha, with no distributional assumptions.",
+      "when_it_helps": "When you need a FORMAL coverage/risk guarantee on the abstain policy (e.g. 'hallucinate at most 5%'), and even with API-only access (frequency/semantic-similarity nonconformity scores work without logits).",
+      "quality": "Rigorous finite-sample, distribution-free coverage; conformal abstention bounds hallucination risk while minimizing abstention rate. Limits: guarantee is MARGINAL (on average over the exchangeable cal-distribution), breaks under distribution shift, and for open-ended generation the 'prediction set' is awkward (sets of sampled answers).",
+      "cost": "Cheap at runtime: one threshold comparison. Needs a held-out calibration set and (for the set-valued variants) the K samples whose scores you threshold.",
+      "sources": [
+        {
+          "title": "Mitigating LLM Hallucinations via Conformal Abstention (Yadkori et al., 2024)",
+          "url": "https://arxiv.org/abs/2405.01563"
+        },
+        {
+          "title": "API Is Enough: Conformal Prediction for LLMs Without Logit-Access (Su et al., 2024)",
+          "url": "https://arxiv.org/abs/2403.01216"
+        }
+      ],
+      "augmentation_idea": "Make the abstain gate conformal: calibrate the threshold on the fused confidence score (logprob+verbalized+self-consistency+SEP) so the 'answer' decisions satisfy a chosen hallucination-rate bound; this gives the Jaynes/Cognos engine a defensible, tunable 'I don't know' line instead of a hand-set decibel cutoff."
+    },
+    {
+      "name": "Selective prediction / abstention policy (the decision layer)",
+      "what": "A reject option: answer only when fused confidence exceeds a threshold, otherwise output 'I don't know' / defer, trading coverage for accuracy-on-answered.",
+      "when_it_helps": "Any high-stakes local deployment; the orchestrating layer that consumes all the above signals and turns belief into an action.",
+      "quality": "Cleanly improves accuracy on the answered subset and is the main lever for reducing hallucination harm. Limit: only as good as the confidence signal feeding it; a mis-calibrated score yields a bad coverage/accuracy curve. Best paired with calibration + conformal threshold.",
+      "cost": "Negligible runtime (a comparison + optional cascade routing). Cost lives in the upstream signals it consumes.",
+      "sources": [
+        {
+          "title": "Know Your Limits: A Survey of Abstention in LLMs (Wen et al., TACL 2024)",
+          "url": "https://direct.mit.edu/tacl/article/doi/10.1162/tacl_a_00754/131566/Know-Your-Limits-A-Survey-of-Abstention-in-Large"
+        }
+      ],
+      "augmentation_idea": "A risk-router: cheap single-pass score (logprob+SEP+verbalized) for every query; if it lands in a calibrated 'uncertain band', escalate to K-sample self-consistency/semantic-entropy; if still uncertain, abstain/defer. This caps average latency near 1x while reserving the 5-10x cost for genuinely borderline cases."
+    },
+    {
+      "name": "Bayesian evidence fusion over samples/prompts/seeds (Jaynes product/sum rules)",
+      "what": "Treat each independent generation (varying seed, paraphrased prompt, decoding temp) as evidence and combine via Bayes/log-odds addition (sum rule on log-plausibilities), i.e. Bayesian model averaging over the prompt/seed ensemble.",
+      "when_it_helps": "When single-shot confidence is noisy; deep ensembles / prompt-paraphrase ensembles improve both accuracy and calibration without touching weights.",
+      "quality": "Ensembling/averaging generally improves calibration and robustness (the cheap analogue of a Bayesian posterior over a frozen net). Limits: samples from ONE frozen model are correlated, so naive multiplication overcounts evidence and becomes over-confident; needs a correlation-discounted fusion rule.",
+      "cost": "Linear in number of prompt-paraphrases/seeds (another K-fold factor), but parallelizable across local GPU batches.",
+      "sources": [
+        {
+          "title": "Self-Consistency (Wang et al., 2022)",
+          "url": "https://arxiv.org/abs/2203.11171"
+        },
+        {
+          "title": "On Calibration of Modern Neural Networks (Guo et al., 2017)",
+          "url": "https://arxiv.org/abs/1706.04599"
+        }
+      ],
+      "augmentation_idea": "Implement the Cognos belief engine literally as a Jaynes log-odds accumulator: convert each signal (calibrated logprob, verbalized conf, vote share, SEP, paraphrase-ensemble) to decibels of evidence, add them with a learned per-source weight AND a correlation discount, and threshold the summed decibel-confidence to answer/abstain."
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "Detecting hallucinations in LLMs using semantic entropy (Nature 2024)",
+      "url": "https://www.nature.com/articles/s41586-024-07421-0",
+      "why": "The flagship hallucination-detection result; defines semantic entropy over meaning-clusters and is the conceptual core of the 'hallucination-risk' channel of the confidence layer."
+    },
+    {
+      "title": "Semantic Entropy Probes (Kossen et al., 2024)",
+      "url": "https://arxiv.org/abs/2406.15927",
+      "why": "The CHEAP single-pass approximation using hidden states — the most directly actionable technique for a local model where you own the activations."
+    },
+    {
+      "title": "On Calibration of Modern Neural Networks (Guo et al., 2017)",
+      "url": "https://arxiv.org/abs/1706.04599",
+      "why": "Canonical post-hoc calibration (temperature/Platt scaling, ECE); the zero-cost foundation that makes any logprob usable as a plausibility."
+    },
+    {
+      "title": "Just Ask for Calibration (Tian et al., EMNLP 2023)",
+      "url": "https://arxiv.org/abs/2305.14975",
+      "why": "Establishes that verbalized confidence beats RLHF logprobs and quantifies the miscalibration — key evidence source and a near-free signal."
+    },
+    {
+      "title": "Self-Consistency Improves CoT Reasoning (Wang et al., 2022)",
+      "url": "https://arxiv.org/abs/2203.11171",
+      "why": "Canonical multi-sample vote = Bayesian evidence fusion; supplies both an accuracy boost and the agreement-as-confidence signal."
+    },
+    {
+      "title": "Mitigating LLM Hallucinations via Conformal Abstention (Yadkori et al., 2024)",
+      "url": "https://arxiv.org/abs/2405.01563",
+      "why": "Distribution-free, guaranteed abstention policy — turns the hand-set decibel threshold into a principled, risk-bounded 'I don't know' gate."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. Motivation: a frozen LLM has tokens but no belief — over-confident softmax, RLHF-distorted logprobs, and the Jaynes/Cognos goal of a calibrated decibel-confidence node",
+    "2. Signal extraction (cheap, single-pass): token logprobs as plausibilities, verbalized confidence, semantic-entropy probes on hidden states",
+    "3. Calibration of each signal: temperature/Platt/isotonic on a small held-out set; ECE measurement; per-domain bins",
+    "4. Multi-sample signals (when to pay K-fold cost): self-consistency vote, semantic entropy over entailment clusters, paraphrase/seed ensembles",
+    "5. Evidence fusion the Jaynes way: log-odds (decibel) accumulation, product/sum rules, correlation discounting for samples from one frozen model, Dirichlet/Beta posteriors over votes",
+    "6. The decision layer: selective prediction + conformal abstention with a distribution-free hallucination-rate bound; tiered risk-router to cap average latency",
+    "7. Cost/latency budget: single-pass vs K-fold, adaptive-K, when each signal is worth it; honest negative results and failure modes (distribution shift, correlated samples, consistent-falsehood blind spot)",
+    "8. Reference architecture: the calibrated belief layer wired into the Cognos decibel-confidence engine"
+  ],
+  "techniques_note_unused": "",
+  "cross_links": [
+    "Jaynes plausible reasoning: logprobs -> plausibilities; product/sum rules == log-odds (decibel) evidence accumulation; calibration is the empirical grounding of those plausibilities",
+    "Cognos decibel-confidence belief engine: the fusion node IS the Jaynes accumulator; conformal threshold sets its answer/abstain cutoff",
+    "OS paging / tiered memory analogy: the risk-router (cheap single-pass -> escalate to K-sample only on a 'miss'/borderline) mirrors cache-hierarchy escalation — common cost-amortization pattern",
+    "Other research areas — Retrieval/RAG: confidence layer decides WHEN to retrieve (abstain-or-retrieve) and weights retrieved vs parametric evidence in the same fusion rule",
+    "Other research areas — Self-consistency/verification & multi-agent debate: vote aggregation and semantic clustering are shared machinery; the confidence layer is the principled aggregator",
+    "Compilers analogy: calibration map + conformal threshold are a 'profile-guided' pass fitted once on a held-out set, then applied at runtime for near-zero cost"
+  ],
+  "metaphors_or_framings": [
+    "A 'belief thermostat' bolted onto a frozen model: it doesn't change what the model says, only how strongly the system should ACT on it",
+    "Logprobs as raw sensor readings, calibration as sensor-fitting, fusion as Kalman/Bayes update, abstention as the safety interlock",
+    "Jaynes decibels of evidence: each signal (logprob, vote share, semantic entropy, verbalized conf) contributes +/- dB to a running confidence ledger; answer when the ledger clears a bar",
+    "A tiered courtroom: single-pass signals are the 'probable cause' screen; K-sample semantic entropy is the 'trial' you only convene for contested cases; conformal bound is the 'reasonable-doubt' standard",
+    "Semantic entropy = measuring disagreement among the model's own parallel selves AFTER translating them into a common meaning-space, not a common word-space"
+  ],
+  "open_questions": [
+    "How to discount evidence correlation when fusing K samples from ONE frozen model so the decibel ledger doesn't become over-confident — is there a cheap effective-sample-size estimator?",
+    "Can a single SEP-style probe be trained to predict the FUSED calibrated confidence directly, collapsing the multi-signal layer into one forward pass on local hardware?",
+    "What is the real latency/quality Pareto front of adaptive-K self-consistency vs SEP on a 7-8B local model, and where does the risk-router break even?",
+    "Conformal coverage is marginal and assumes exchangeability — how badly does the hallucination-rate guarantee degrade under realistic local-deployment distribution shift, and can cheap online recalibration patch it?",
+    "For open-ended generation (no discrete answer to vote on), what is the best 'prediction set' object for conformal abstention, and does claim-level decomposition beat answer-level?",
+    "Does verbalized confidence add independent information once SEP + calibrated logprob are already in the ledger, or is it redundant for a local non-RLHF base model?"
+  ]
+}

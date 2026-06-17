@@ -1,0 +1,257 @@
+{
+  "key": "activation_representation_engineering",
+  "title": "Activation & Representation Engineering",
+  "area": "Activation & Representation Engineering (inference-time steering of a frozen model via the residual stream)",
+  "summary": "Activation/representation engineering steers a FROZEN model by reading and writing its residual stream at inference time, with zero weight updates. The core recipe is nearly universal: collect activations on contrastive (positive vs negative) prompt pairs, take their mean difference at one middle layer to get a \"steering vector\" (a single direction), then add that vector (scaled by a coefficient) to the residual stream during generation -- costing one extra elementwise add per token (~1 forward pass, negligible latency, a few hundred examples to fit). Variants differ in WHAT they read (whole residual stream = CAA/RepE; a few attention heads = ITI; weight-space deltas = task vectors; ICL forward passes = function/in-context vectors; SAE dictionary features = monosemanticity/Goodfire) and HOW they write (add, project-out/ablate, or conditionally gate). This maps directly to a cheap \"control layer\" -- a forward hook on a frozen local model that injects honesty/persona/refusal/style behavior on demand. The honest caveat: steering is a linear approximation that is often unreliable per-sample (29-43% of samples can move the WRONG way / \"anti-steerability\"), generalizes poorly out-of-distribution, and trades off capability at high strength -- so a production control layer needs conditional gating, strength calibration, and fallback.",
+  "techniques": [
+    {
+      "name": "Contrastive Activation Addition (CAA)",
+      "what": "Steering vector = mean difference of residual-stream activations between positive/negative example pairs; added at all post-prompt token positions with a +/- coefficient.",
+      "when_it_helps": "When a behavior (sycophancy, refusal, hallucination, corrigibility) is well-separated as a linear direction; stacks ON TOP of system prompts and finetuning.",
+      "quality": "Strong, monotonic control on Llama-2-Chat over MC and open-ended tasks; minimal capability loss at moderate coefficients. Limits: degrades coherence at high magnitude; behavior must be linearly represented; per-sample reliability varies.",
+      "cost": "Offline: one forward pass over a few hundred contrastive pairs to build the vector. Online: ~free -- one vector add per token at one layer; no extra latency.",
+      "augmentation_idea": "Ship a 'behavior pack': precompute a library of CAA vectors (one .pt per behavior) for the local model's best middle layer, register a forward hook that adds the selected vector scaled by a user/risk-driven coefficient. A slider per behavior = a zero-retrain control panel.",
+      "sources": [
+        {
+          "title": "Steering Llama 2 via Contrastive Activation Addition (Rimsky et al., ACL 2024)",
+          "url": "https://arxiv.org/abs/2312.06681"
+        }
+      ]
+    },
+    {
+      "name": "Inference-Time Intervention (ITI)",
+      "what": "Find truthful directions per attention head via probing, then shift activations along those directions only in a sparse set of the most truth-relevant heads during inference.",
+      "when_it_helps": "Eliciting latent knowledge the model 'knows but won't say' -- truthfulness/honesty; when the signal lives in a few heads rather than the whole stream.",
+      "quality": "Alpaca TruthfulQA 32.5%->65.1% with only a few hundred examples. Honest tradeoff: truthfulness vs helpfulness, tuned by intervention strength; sparse/head-targeted so less collateral than whole-stream adds.",
+      "cost": "Offline: probe head activations on a small labeled set. Online: add along K head directions per token -- still ~1 forward pass, negligible.",
+      "augmentation_idea": "Add a 'truth head' sub-layer: probe the local model's heads once offline to pick the top-K truthful heads + directions, then a hook nudges only those heads. Cheaper and less destructive than steering the whole residual stream for honesty.",
+      "sources": [
+        {
+          "title": "Inference-Time Intervention (Li et al., NeurIPS 2023)",
+          "url": "https://arxiv.org/abs/2306.03341"
+        }
+      ]
+    },
+    {
+      "name": "Representation Engineering (RepE)",
+      "what": "Top-down framework: read population-level representations of high-level concepts (honesty, power-seeking, emotion) via contrastive stimuli (RepReading), then control via Linear Artificial Tomography (LAT) directions added/subtracted (RepControl).",
+      "when_it_helps": "A general toolkit/umbrella for monitoring AND steering many safety-relevant concepts with the same contrastive-direction machinery; good when you want both a monitor and a knob.",
+      "quality": "Demonstrated control of honesty, harmlessness, fairness, memorization. Same linear-direction limits as CAA; gives both a detector (read) and an actuator (control).",
+      "cost": "Offline: contrastive stimulus set + PCA/LAT to extract directions. Online: vector add -- ~1 forward pass.",
+      "augmentation_idea": "Pair a RepReading MONITOR (project hidden state onto the honesty/toxicity direction -> live scalar) with RepControl: only inject the steering vector when the monitor's read crosses a threshold. Self-gating control layer that's also an observability probe.",
+      "sources": [
+        {
+          "title": "Representation Engineering: A Top-Down Approach to AI Transparency (Zou et al., 2023)",
+          "url": "https://arxiv.org/abs/2310.01405"
+        },
+        {
+          "title": "Official RepE code",
+          "url": "https://github.com/andyzoujm/representation-engineering"
+        }
+      ]
+    },
+    {
+      "name": "Task Arithmetic / Task Vectors",
+      "what": "Task vector = finetuned weights minus pretrained weights (a direction in WEIGHT space). Add to acquire a skill, negate to forget/detoxify, compose by analogy.",
+      "when_it_helps": "When you already have (or can get) finetuned checkpoints/LoRAs; lets you add/remove/compose skills and behaviors by arithmetic without retraining.",
+      "quality": "Negation reliably suppresses a task/toxicity with little collateral; addition multitasks; analogies transfer. Limit: needs an existing finetune delta; weight-space (not activation) so coarser per-token control.",
+      "cost": "Offline: subtract two checkpoints once. Online: free -- it's just modified static weights (or a merged LoRA); no per-token overhead at all.",
+      "augmentation_idea": "Keep a shelf of task/LoRA deltas for the local model; merge-on-load with signed coefficients (alpha*skill_A - beta*toxicity) to assemble a custom variant per session -- a 'mix board' for capabilities with zero training and zero inference cost.",
+      "sources": [
+        {
+          "title": "Editing Models with Task Arithmetic (Ilharco et al., ICLR 2023)",
+          "url": "https://arxiv.org/abs/2212.04089"
+        },
+        {
+          "title": "task_vectors code",
+          "url": "https://github.com/mlfoundations/task_vectors"
+        }
+      ]
+    },
+    {
+      "name": "Function Vectors (FV)",
+      "what": "Causal mediation finds a few attention heads that transport a compact vector encoding an ICL task; this FV triggers the task even zero-shot / in unrelated contexts.",
+      "when_it_helps": "Compressing a few-shot demonstration into ONE vector so you get ICL behavior without paying the demonstration tokens; portable across contexts and middle layers.",
+      "quality": "Strong causal effects in middle layers across tasks/models; robust to context change. Limit: encodes the function/output space but not always fully reconstructable; task must be ICL-elicitable.",
+      "cost": "Offline: causal mediation over a handful of ICL prompts to extract the FV. Online: add one vector -- ~free; SAVES the few-shot prompt tokens.",
+      "augmentation_idea": "Precompute FVs for routine tasks (translate, JSON-ify, classify-sentiment) and inject the FV instead of stuffing few-shot exemplars into the prompt -- cuts prompt length/latency while keeping ICL accuracy. A 'task cartridge' layer.",
+      "sources": [
+        {
+          "title": "Function Vectors in Large Language Models (Todd et al., ICLR 2024)",
+          "url": "https://arxiv.org/abs/2310.15213"
+        }
+      ]
+    },
+    {
+      "name": "In-Context Vectors (ICV)",
+      "what": "Run a forward pass over demonstrations, take the latent-state shift as an in-context vector, then add it to latent states instead of including demos in the prompt; controllable by magnitude and composable by arithmetic.",
+      "when_it_helps": "Style transfer, role-play, formatting, safety -- any task you'd normally teach by examples; want stronger demo-following AND shorter prompts than raw ICL.",
+      "quality": "Beats standard ICL and finetuning on several tasks; multiple ICVs combine by vector arithmetic. Limit: still a linear shift; magnitude must be tuned; OOD generalization not guaranteed.",
+      "cost": "Offline: one forward pass over demos. Online: latent add per token -- ~free; removes demo tokens from the prompt.",
+      "augmentation_idea": "A 'style/format layer': capture ICVs for the user's preferred tone/format from a couple of examples, store per-user, and add at inference -- persistent personalization with no finetuning and no prompt bloat.",
+      "sources": [
+        {
+          "title": "In-context Vectors (Liu et al., ICML 2024)",
+          "url": "https://arxiv.org/abs/2311.06668"
+        }
+      ]
+    },
+    {
+      "name": "SAE / Dictionary-Feature Steering (Scaling Monosemanticity, Goodfire Ember)",
+      "what": "Train a sparse autoencoder on the residual stream to get monosemantic features; clamp/amplify a named feature (e.g. 'Golden Gate', 'sycophancy', 'code-bug') to steer behavior interpretably.",
+      "when_it_helps": "When you want INTERPRETABLE, targeted, near-monosemantic control (steer one concept without the entanglement of a raw difference-vector) and conditional safety gating.",
+      "quality": "Demonstrated steerable, human-named features on Claude-3 Sonnet; Goodfire ships SAEs for Llama-3.1-8B and Llama-3.3-70B. Limits: SAE training is the expensive part; many features needed; SAE-targeted steering can beat raw CAA but reconstruction error and feature-splitting add noise.",
+      "cost": "Offline: SAE training is heavy (the only non-cheap step) -- but reusable open SAEs exist. Online: encode->clamp feature->decode adds modest overhead per token; still single-pass.",
+      "augmentation_idea": "Use Goodfire's open Llama SAEs as a drop-in 'concept dashboard' for a local Llama: clamp interpretable features (reduce toxicity, enforce a topic) and use feature ACTIVATIONS as a cheap input classifier to conditionally gate steering -- interpretable control layer without training your own SAE.",
+      "sources": [
+        {
+          "title": "Scaling Monosemanticity (Anthropic, 2024)",
+          "url": "https://transformer-circuits.pub/2024/scaling-monosemanticity/"
+        },
+        {
+          "title": "Goodfire open-source SAEs for Llama 3.1 8B / 3.3 70B",
+          "url": "https://www.goodfire.ai/blog/sae-open-source-announcement"
+        },
+        {
+          "title": "Improving Steering Vectors by Targeting SAE Features",
+          "url": "https://arxiv.org/abs/2411.02193"
+        }
+      ]
+    },
+    {
+      "name": "LEACE (Least-squares Concept Erasure) + Concept Scrubbing",
+      "what": "Closed-form linear projection that provably removes a concept so NO linear classifier can recover it, with minimal-norm edit; applied at every layer = 'concept scrubbing'.",
+      "when_it_helps": "Removing/suppressing an attribute (gender, a spurious concept, a sensitive feature) for fairness or causal probing -- the 'subtract a direction' counterpart to additive steering.",
+      "quality": "Provably perfect linear erasure, minimal collateral by construction. Limit: only LINEAR information is erased (nonlinear traces remain); erasing can degrade related capabilities.",
+      "cost": "Offline: closed-form (covariance/whitening) -- cheap, no gradient training. Online: one affine projection per token at chosen layers -- ~free.",
+      "augmentation_idea": "A 'scrubber sub-layer': fit LEACE on an unwanted concept (e.g. a banned topic or demographic leakage) and project it out of the residual stream at inference -- a guaranteed-linear content filter that needs no retraining and adds negligible latency.",
+      "sources": [
+        {
+          "title": "LEACE: Perfect linear concept erasure in closed form (Belrose et al., NeurIPS 2023)",
+          "url": "https://arxiv.org/abs/2306.03819"
+        },
+        {
+          "title": "concept-erasure code",
+          "url": "https://github.com/EleutherAI/concept-erasure"
+        }
+      ]
+    },
+    {
+      "name": "Refusal Direction / Directional Ablation (abliteration)",
+      "what": "A single residual-stream direction mediates refusal; ablating (projecting out) it disables safety, adding it induces refusal even on benign prompts.",
+      "when_it_helps": "Precise, surgical control of the refuse/comply axis -- e.g. tightening refusals for a safety layer, or studying alignment robustness; one direction, found from harmful vs harmless prompt means.",
+      "quality": "Highly consistent direction across chat models; one-line control of compliance. Limit/caveat: dual-use (basis of jailbreak 'abliteration'); follow-up work shows refusal is NOT fully a single direction (separate harm-detection vs execution directions).",
+      "cost": "Offline: mean-difference over harmful/harmless prompts. Online: add OR project-out one direction per token -- ~free.",
+      "augmentation_idea": "Build a 'safety dial' layer that ADDS the refusal direction (raise caution) for risk-flagged inputs and is a no-op otherwise -- conditional, defensive use of the same mechanism, paired with a monitor read so it only fires when needed.",
+      "sources": [
+        {
+          "title": "Refusal in Language Models Is Mediated by a Single Direction (Arditi et al., NeurIPS 2024)",
+          "url": "https://proceedings.neurips.cc/paper_files/paper/2024/file/f545448535dfde4f9786555403ab7c49-Paper-Conference.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Conditional Activation Steering (CAST)",
+      "what": "Two-vector scheme: a CONDITION vector detects (via cosine similarity to the live activation) whether a prompt is in a target category; only then is the BEHAVIOR vector applied -- a programmable if-then on steering.",
+      "when_it_helps": "Fixes the #1 weakness of global steering (collateral on unrelated inputs): steer ONLY when the input matches a condition (e.g. refuse category X, keep normal behavior elsewhere).",
+      "quality": "Higher compliance with minimal side effects vs always-on global steering; logical composition of conditions. Limit: condition detection adds a threshold to tune; still rides on linear directions.",
+      "cost": "Offline: build condition + behavior vectors. Online: one similarity check + conditional add per token -- ~free, no weight optimization.",
+      "augmentation_idea": "Make the control layer CONDITIONAL by default: every injected steering/erasure vector is gated by a CAST-style condition vector (the cheap self-gate that turns unreliable always-on steering into targeted, low-collateral control). IBM ships an open implementation to mirror.",
+      "sources": [
+        {
+          "title": "Programming Refusal with Conditional Activation Steering (Lee et al., ICLR 2025)",
+          "url": "https://arxiv.org/abs/2409.05907"
+        },
+        {
+          "title": "IBM/activation-steering code",
+          "url": "https://github.com/IBM/activation-steering"
+        }
+      ]
+    },
+    {
+      "name": "Activation Patching / Ablation (the diagnostic substrate)",
+      "what": "Causal mediation: cache clean-run activations, patch them into a corrupted run (or zero/mean-ablate) to find WHICH components/directions carry a behavior -- the method that locates where to steer.",
+      "when_it_helps": "Not a control method per se but the tool to find the right LAYER/HEAD/direction for any steering vector, and to validate that a direction is causal (avoiding interpretability illusions).",
+      "quality": "Gold-standard for localization; many variants (zero/mean/Gaussian/interchange ablation). Caveat: subspace-patching interpretability ILLUSIONS exist -- a patched subspace can appear causal without being the real mechanism, so validate carefully.",
+      "cost": "Offline analysis only: a handful of paired forward passes per component tested. No online cost (it informs where the cheap online hook goes).",
+      "augmentation_idea": "Run a one-time offline patching sweep on the local model to pick the optimal injection layer/heads for each behavior vector BEFORE shipping the control layer -- spend compute once offline to make the online add maximally effective and minimally collateral.",
+      "sources": [
+        {
+          "title": "How to use and interpret activation patching (Heimersheim & Nanda, 2024)",
+          "url": "https://arxiv.org/abs/2404.15255"
+        },
+        {
+          "title": "Interpretability Illusion for Subspace Activation Patching",
+          "url": "https://arxiv.org/abs/2311.17030"
+        }
+      ]
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "Steering Llama 2 via Contrastive Activation Addition (CAA)",
+      "url": "https://arxiv.org/abs/2312.06681",
+      "why": "The clearest canonical recipe for the universal steering-vector method (contrastive mean-diff + scaled add); directly the 'control layer' blueprint."
+    },
+    {
+      "title": "Representation Engineering: A Top-Down Approach to AI Transparency (RepE)",
+      "url": "https://arxiv.org/abs/2310.01405",
+      "why": "Umbrella framework + reusable code unifying reading (monitor) and control (steer) for many concepts; best single entry point for the whole area."
+    },
+    {
+      "title": "Inference-Time Intervention (ITI)",
+      "url": "https://arxiv.org/abs/2306.03341",
+      "why": "Canonical sparse, head-targeted honesty steering with a big measured truthfulness gain from a few hundred examples; honesty/helpfulness tradeoff quantified."
+    },
+    {
+      "title": "Scaling Monosemanticity (Anthropic)",
+      "url": "https://transformer-circuits.pub/2024/scaling-monosemanticity/",
+      "why": "Defines interpretable SAE-feature steering at production scale; Goodfire's open Llama SAEs make it runnable locally."
+    },
+    {
+      "title": "Analyzing the Generalization and Reliability of Steering Vectors",
+      "url": "https://arxiv.org/abs/2407.12404",
+      "why": "The crucial NEGATIVE-RESULTS source: anti-steerability, 29-43% wrong-direction samples, poor OOD generalization -- the honesty check on the whole area."
+    },
+    {
+      "title": "Programming Refusal with Conditional Activation Steering (CAST)",
+      "url": "https://arxiv.org/abs/2409.05907",
+      "why": "Shows the practical fix (conditional gating) that makes a real-world control layer low-collateral; open IBM implementation."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. The universal recipe: contrastive mean-difference steering vectors (offline build, online add), cost model (~1 forward pass)",
+    "2. WHAT you read: whole residual stream (CAA/RepE) vs sparse heads (ITI/FV) vs weight deltas (task vectors) vs SAE features",
+    "3. HOW you write: additive steering, project-out/ablation (LEACE, refusal direction), conditional gating (CAST)",
+    "4. Interpretable control via SAE/dictionary features (Monosemanticity, Goodfire open Llama SAEs)",
+    "5. Concept removal & safety: LEACE concept scrubbing, refusal direction (defensive use + abliteration dual-use)",
+    "6. Locating the right layer/head: activation patching, causal mediation, and interpretability illusions",
+    "7. Reliability, limits, and negative results: anti-steerability, OOD failure, capability tradeoff, linear-approximation ceiling",
+    "8. Reference architecture for a frozen-model 'control layer': vector library + forward hook + condition gate + monitor + strength calibration",
+    "9. Cost/latency table and offline-vs-online compute budget for consumer hardware"
+  ],
+  "cross_links": [
+    "OS paging analogy: the control layer is a thin 'MMU' over the residual stream -- it remaps/filters representations on the fly without touching the underlying weights (page table edits, not rewriting the program)",
+    "Jaynes/Bayesian: RepReading projections give a live scalar 'belief readout' (e.g. P(honest)); conditional steering = a Bayesian decision rule firing the intervention only when the read crosses a threshold",
+    "Compilers: task arithmetic / LoRA merging is 'linking' precompiled skill objects; FV/ICV are 'cached compiled functions' (a demonstration compiled once into a reusable vector cartridge)",
+    "Cognos / cognitive architectures: monitor (read) + actuator (write) + gate (condition) is a perception-action control loop bolted onto a frozen model",
+    "RAG & prompt-eng: steering vectors are a residual-stream complement to context-window methods -- they save prompt tokens (FV/ICV replace few-shot demos) and stack on top of system prompts",
+    "Speculative decoding / KV-cache: shares the 'pay compute once, reuse cheaply at inference' economics -- vectors are precomputed offline, the online add is near-free"
+  ],
+  "metaphors_or_framings": [
+    "A 'control panel' of sliders bolted onto a frozen brain -- each slider is a precomputed direction (honesty, snark, caution, topic)",
+    "MMU / control plane over the residual stream: remap and filter representations per-token without recompiling the weights",
+    "Behavior cartridges: FV/ICV/task vectors are swappable cartridges that inject a skill or persona, inserted at load or per-request",
+    "A thermostat with a sensor and an actuator: RepReading senses the concept level, conditional steering actuates only when it drifts -- closed-loop control without retraining",
+    "Linear algebra as the API to cognition: behaviors are directions, so control is addition; removal is projection; composition is a weighted sum"
+  ],
+  "open_questions": [
+    "How well do steering vectors transfer across the small local models people actually run (Llama-3.1-8B, Qwen, Mistral, Gemma) vs the Llama-2/Claude they were demonstrated on?",
+    "Can a cheap input-side classifier or an SAE-feature read serve as a reliable condition gate to suppress the 29-43% anti-steerability problem in production?",
+    "What is the real per-token latency overhead of SAE encode/clamp/decode on consumer GPUs/CPU, vs near-zero for a plain vector add -- when is interpretability worth the cost?",
+    "How do multiple simultaneously-applied vectors (persona + honesty + format + safety) interfere, and is there a principled way to orthogonalize/compose them?",
+    "Does the linear-direction assumption hold for compositional/multi-step behaviors, or do those need nonlinear (multi-direction, MLP, or patch-path) interventions?",
+    "Can offline activation-patching sweeps be automated into a 'best layer/head finder' that auto-calibrates a behavior pack for any newly downloaded local model?",
+    "Robustness/durability: do steering vectors survive quantization (4-bit GGUF) and KV-cache reuse without recalibration?"
+  ]
+}

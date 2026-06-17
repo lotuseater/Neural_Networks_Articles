@@ -1,0 +1,228 @@
+{
+  "key": "cognitive_science_framings",
+  "title": "Cognitive-Science & Architecture Framings",
+  "area": "Cognitive-Science & Architecture Framings for Augmenting a Frozen Local LLM",
+  "summary": "The most powerful way to make a frozen local LLM \"smarter\" without retraining is to stop treating it as a single oracle and start treating it as ONE module inside a cognitive architecture: a fast, fallible System-1 generator wrapped in slower, cheaper scaffolding for working memory, deliberation, verification, and control. Six classic framings each donate a concrete reusable mechanism: dual-process theory (a router that spends compute only on hard inputs), Global Workspace Theory (a shared blackboard + broadcast bottleneck that serializes competing specialist calls), predictive processing / active inference (treat token surprisal and self-consistency variance as a prediction-error signal that triggers re-deliberation), bounded rationality (satisfice to a quality threshold instead of always max-scaling), metacognition (a calibrated confidence gate deciding when to think harder), and the symbolic architectures SOAR/ACT-R/Hearsay-II/Society of Mind (impasse-driven subgoaling, chunking learned solutions into a reusable procedure cache, and multi-agent debate). The unifying design is a perception -> working memory -> deliberation -> verification -> action loop coordinated by a global workspace, with a metacognitive controller deciding per-step how much of the loop to run. The canonical synthesis tying all of this to LLMs is CoALA (Cognitive Architectures for Language Agents), which gives precise vocabulary: working memory, episodic/semantic/procedural long-term memory, internal (reason/retrieve/learn) vs external (ground) actions, and a propose->evaluate->select->execute decision cycle. Honest caveat: most of these add latency and tokens, and the dominant negative result -- the metacognitive \"knowing-doing gap\" -- is that LLMs can REPORT calibrated confidence yet do NOT spontaneously act on it, so the controller must be an EXPLICIT external layer, not an internal prompt.",
+  "techniques": [
+    {
+      "name": "Dual-process routing (System 1 vs System 2)",
+      "what": "Route easy inputs to a single fast forward pass; spend step-by-step deliberation only on hard ones.",
+      "when_it_helps": "Mixed workloads where most queries are easy but a minority need reasoning; large latency/token savings at equal accuracy.",
+      "quality": "On reasoning benchmarks, deliberate mode lifts accuracy and cuts hallucination; but forcing System-2 on easy inputs wastes 5-20x tokens and can OVERTHINK simple questions into wrong answers (negative result). Gains come from the SWITCH, not from always-slow.",
+      "cost": "Router adds ~1 cheap classifier call or a logit/entropy probe; System-2 path costs 3-30x base tokens. Net win only if the easy-fraction is high.",
+      "augmentation_idea": "A thin difficulty-router layer in front of the frozen model: a cheap heuristic (input length, a small embedding classifier, or first-token entropy) picks single-shot decoding vs a CoT/self-consistency path. No weight changes; pure inference-time scaffolding.",
+      "sources": [
+        {
+          "title": "Reasoning on a Spectrum: Aligning LLMs to System 1 and System 2",
+          "url": "https://arxiv.org/pdf/2502.12470"
+        },
+        {
+          "title": "Think More, Hallucinate Less: Dual Process of Fast and Slow Thinking",
+          "url": "https://arxiv.org/html/2501.01306v2"
+        },
+        {
+          "title": "DynamicMind: A Tri-Mode Thinking System for LLMs",
+          "url": "https://arxiv.org/pdf/2506.05936"
+        }
+      ]
+    },
+    {
+      "name": "Global Workspace / blackboard coordination",
+      "what": "A shared workspace where specialist processes post partial results; a broadcast bottleneck selects the winning contribution and makes it visible to all.",
+      "when_it_helps": "Multi-step tasks needing several specialized competences (retrieval, math, critique, planning) that must share state without quadratic message-passing.",
+      "quality": "Blackboard/broadcast multi-agent systems improve factuality and let specialists converge; but the broadcast bottleneck adds serialization latency, and naive shared memory can amplify one agent's error to all (groupthink).",
+      "cost": "One persistent in-memory store (cheap) plus N specialist calls per cycle; the bottleneck means specialists wait their turn.",
+      "augmentation_idea": "Implement working memory as an explicit blackboard data structure (dict/log) that frozen-model specialist calls read and write; a tiny controller picks which post to broadcast next cycle. The LLM is invoked as interchangeable specialists against the same shared workspace.",
+      "sources": [
+        {
+          "title": "Theater of Mind: A Cognitive Architecture Based on Global Workspace Theory",
+          "url": "https://arxiv.org/abs/2604.08206"
+        },
+        {
+          "title": "Exploring Advanced LLM Multi-Agent Systems Based on Blackboard Architecture",
+          "url": "https://arxiv.org/abs/2507.01701"
+        },
+        {
+          "title": "LLM-Based Multi-Agent Blackboard System",
+          "url": "https://arxiv.org/pdf/2510.01285"
+        }
+      ]
+    },
+    {
+      "name": "Predictive-processing / active-inference error signal",
+      "what": "Treat high token surprisal or high self-consistency variance as 'prediction error' that drives either belief update (re-reason) or active sampling (gather more context).",
+      "when_it_helps": "Detecting when the model is out of distribution or uncertain, to trigger extra computation precisely where surprise is high.",
+      "quality": "Surprisal/entropy and answer-variance correlate with error and are cheap; but they are noisy proxies -- confidently-wrong hallucinations show LOW surprisal, so this catches uncertainty, not all falsehood (negative result).",
+      "cost": "Surprisal is free from logits; self-consistency variance costs K samples (Kx tokens). Triggering re-deliberation only on high-error inputs amortizes the cost.",
+      "augmentation_idea": "A free-energy gate layer: compute per-step surprisal/entropy from the frozen model's logits (or variance across a few cheap samples); when it exceeds threshold, either loop back to deliberate (perceptual inference) or fire a retrieval/tool call (active inference) to reduce surprise.",
+      "sources": [
+        {
+          "title": "Free Energy Principle and Active Inference in Neural Language Models",
+          "url": "https://ceur-ws.org/Vol-3923/Paper_3.pdf"
+        },
+        {
+          "title": "Free Energy Heuristics: Fast-and-Frugal Cognition as Active Inference",
+          "url": "https://arxiv.org/html/2606.15877"
+        },
+        {
+          "title": "An Introduction to Predictive Processing Models of Perception and Decision-Making",
+          "url": "https://onlinelibrary.wiley.com/doi/10.1111/tops.12704"
+        }
+      ]
+    },
+    {
+      "name": "Bounded rationality / satisficing controller",
+      "what": "Stop deliberating as soon as the answer crosses a 'good enough' threshold instead of maximizing every objective or always running max test-time compute.",
+      "when_it_helps": "Budget-constrained local deployment; avoids spending the full reasoning budget on every query.",
+      "quality": "Satisficing matches near-best quality at a fraction of compute on many tasks; risk is a threshold set too low (stops early on hard items) -- needs a calibrated stop signal to avoid under-thinking.",
+      "cost": "Near-zero overhead (a stopping check); the WHOLE point is to spend fewer tokens. Savings scale with how often 'good enough' is reached early.",
+      "augmentation_idea": "A satisficing stop-layer wrapped around any iterative scheme (self-consistency, debate, best-of-N): after each sample/round, check a cheap acceptance test (agreement rate, verifier score >= threshold) and halt early. Turns unbounded scaling into adaptive, budgeted scaling.",
+      "sources": [
+        {
+          "title": "Bounded Rationality for LLMs: Satisficing Alignment at Inference-Time",
+          "url": "https://arxiv.org/html/2505.23729v1"
+        },
+        {
+          "title": "Revisiting Multi-Agent Debate as Test-Time Scaling",
+          "url": "https://arxiv.org/pdf/2505.22960"
+        }
+      ]
+    },
+    {
+      "name": "Metacognitive confidence gate",
+      "what": "Estimate the model's calibrated confidence (verbalized, logit-based, or consistency-based) and use it to decide whether to answer, abstain, or escalate to more compute.",
+      "when_it_helps": "Deciding WHEN to invoke the expensive deliberation/verification path; reducing confident hallucinations via abstain-or-escalate.",
+      "quality": "Frontier models show calibrated self-confidence signals; the KEY negative result is the 'knowing-doing gap' -- the model knows it is unsure but does NOT adapt effort on its own. So gains require an EXTERNAL controller acting on the signal, not an internal prompt. Confidence is better calibrated for factual than for multi-step reasoning.",
+      "cost": "Verbalized confidence ~1 extra short call; logit-based is free; consistency-based costs K samples. The gate then conditionally triggers expensive paths only when needed.",
+      "augmentation_idea": "A metacognitive harness layer: after a draft answer, extract a confidence score, and branch -- high: emit; medium: verify/self-critique; low: escalate to System-2 / retrieval / abstain. This is the 'central executive' deciding how much of the cognitive loop to run.",
+      "sources": [
+        {
+          "title": "LLMs Know When They Know, but Do Not Act on It: A Metacognitive Harness for Test-time Scaling",
+          "url": "https://arxiv.org/html/2605.14186"
+        },
+        {
+          "title": "Mirror: A Hierarchical Benchmark for Metacognitive Calibration in LLMs",
+          "url": "https://arxiv.org/html/2604.19809v1"
+        },
+        {
+          "title": "Knowing What LLMs Do Not Know: Self-Detection",
+          "url": "https://arxiv.org/pdf/2310.17918"
+        }
+      ]
+    },
+    {
+      "name": "Impasse-driven subgoaling + chunking (SOAR/ACT-R)",
+      "what": "When the agent cannot decide (an impasse), automatically spawn a subgoal to resolve it; cache the resolved solution as a new reusable rule (chunking).",
+      "when_it_helps": "Hierarchical task decomposition and turning one-off LLM solutions into a growing, frozen-weights-free procedural cache that speeds up future similar tasks.",
+      "quality": "Gives emergent recursion and a learning-without-retraining mechanism (the cache IS the learning); risk is cache pollution -- storing a wrong solution as a 'rule' propagates errors, so chunked entries need verification before commit.",
+      "cost": "Impasse detection is cheap (a decision-confidence check); each subgoal is an extra LLM call; chunking writes to a store (cheap). Cache hits later SAVE calls.",
+      "augmentation_idea": "An impasse-and-chunk layer: detect low decision confidence -> decompose into a subgoal solved by the frozen model -> verify -> write the (situation -> solution) pair into a procedural/episodic memory (vector store or rule file) reused on future matches. Implements ACT-R/SOAR-style skill acquisition entirely outside the weights.",
+      "sources": [
+        {
+          "title": "Introduction to the Soar Cognitive Architecture (Laird)",
+          "url": "https://arxiv.org/pdf/2205.03854"
+        },
+        {
+          "title": "CogRec: Fusing LLMs and Soar (impasse triggers LLM; chunking internalizes the solution)",
+          "url": "https://arxiv.org/pdf/2512.24113"
+        },
+        {
+          "title": "Cognitive Architectures for Language Agents (CoALA)",
+          "url": "https://arxiv.org/html/2309.02427v3"
+        }
+      ]
+    },
+    {
+      "name": "Society-of-Mind multi-agent debate",
+      "what": "Several frozen-model instances with different roles/personas propose, critique, and revise answers across rounds; an arbiter converges them.",
+      "when_it_helps": "Hard reasoning/factuality tasks where a single chain gets stuck in its own bias; diversity of partial competences improves the answer.",
+      "quality": "Debate improves factuality and reasoning over single-pass on several tasks; BUT recent systematic studies find it is often NO better than equal-budget self-consistency, and can be worse if generation diversity is low (agents echo each other) -- a notable negative result. Effectiveness is conditional on genuine diversity and an arbitration rule.",
+      "cost": "Expensive: N agents x R rounds = N*R times the tokens; the costliest technique here. Justified only when cheaper scaling plateaus.",
+      "augmentation_idea": "A debate-orchestrator layer that runs the same frozen model under distinct system prompts (proposer, skeptic, verifier) over a shared blackboard, with a satisficing early-stop and an arbiter -- but gate it behind the metacognitive layer so it fires only on hard, low-confidence inputs (controls the cost).",
+      "sources": [
+        {
+          "title": "Society of Mind: The 50-Year-Old Blueprint for AI Agents",
+          "url": "https://medium.com/@Micheal-Lanham/society-of-mind-the-50-year-old-blueprint-for-ai-agents-b0e62eb4ec06"
+        },
+        {
+          "title": "Multi-LLM-Agents Debate: Performance, Efficiency, and Scaling Challenges",
+          "url": "https://d2jud02ci9yv69.cloudfront.net/2025-04-28-mad-159/blog/mad/"
+        },
+        {
+          "title": "Revisiting Multi-Agent Debate as Test-Time Scaling",
+          "url": "https://arxiv.org/pdf/2505.22960"
+        }
+      ]
+    }
+  ],
+  "key_sources": [
+    {
+      "title": "Cognitive Architectures for Language Agents (CoALA)",
+      "url": "https://arxiv.org/html/2309.02427v3",
+      "why": "THE canonical synthesis. Gives the exact vocabulary for the 'extra layers': working memory, episodic/semantic/procedural long-term memory, internal (reason/retrieve/learn) vs external (ground) actions, and a propose->evaluate->select->execute decision cycle. Maps SOAR onto LLM agents directly -- the backbone for the whole research doc."
+    },
+    {
+      "title": "Theater of Mind: A Cognitive Architecture Based on Global Workspace Theory",
+      "url": "https://arxiv.org/abs/2604.08206",
+      "why": "Most direct GWT->LLM mapping: central broadcast hub + specialized agents, turning passive message-passing into an active event-driven loop. The blueprint for the 'global workspace' coordinator."
+    },
+    {
+      "title": "LLMs Know When They Know, but Do Not Act on It",
+      "url": "https://arxiv.org/html/2605.14186",
+      "why": "Defines the central negative result (the knowing-doing gap) that justifies building metacognition as an EXTERNAL controller layer rather than relying on internal prompting. Critical for honest cost/quality framing."
+    },
+    {
+      "title": "Bounded Rationality for LLMs: Satisficing Alignment at Inference-Time",
+      "url": "https://arxiv.org/html/2505.23729v1",
+      "why": "Grounds Simon's satisficing as a concrete inference-time stop-rule -- the mechanism that keeps every other expensive technique (debate, self-consistency) within a local-hardware budget."
+    },
+    {
+      "title": "CogRec: Fusing LLMs and Soar",
+      "url": "https://arxiv.org/pdf/2512.24113",
+      "why": "Concrete worked example of impasse-as-LLM-trigger + chunking-as-learning: shows how to grow a procedural memory without touching weights -- the 'learning without retraining' mechanism."
+    },
+    {
+      "title": "Revisiting Multi-Agent Debate as Test-Time Scaling",
+      "url": "https://arxiv.org/pdf/2505.22960",
+      "why": "Honest systematic study of WHEN debate helps vs when it merely matches equal-budget self-consistency -- essential for not overselling Society-of-Mind."
+    }
+  ],
+  "proposed_doc_outline": [
+    "1. Reframe: the frozen LLM as a System-1 module, not an oracle",
+    "2. The unifying loop: perception -> working memory -> deliberation -> verification -> action, coordinated by a global workspace (CoALA vocabulary)",
+    "3. Dual-process routing: a difficulty-router that spends compute adaptively",
+    "4. Global Workspace / blackboard: shared working memory + broadcast bottleneck for specialist calls",
+    "5. Predictive processing: surprisal/variance as a prediction-error gate (perceptual update vs active sampling)",
+    "6. Bounded rationality: the satisficing stop-rule that budgets every expensive path",
+    "7. Metacognition: the calibrated confidence gate AND the knowing-doing gap (why it must be an external controller)",
+    "8. Symbolic architectures: impasse-driven subgoaling + chunking as weight-free learning (SOAR/ACT-R), Hearsay-II blackboard lineage",
+    "9. Society of Mind: multi-agent debate -- when it beats equal-budget self-consistency and when it does not",
+    "10. Putting it together: a layered reference architecture with a metacognitive central executive gating each layer by cost",
+    "11. Honest cost/latency table and negative results per layer"
+  ],
+  "metaphors_or_framings": [
+    "The LLM is System 1 (fast, intuitive, fallible); the scaffolding is System 2 (slow, deliberate, cheap to add) -- you are not making the model smarter, you are giving it a prefrontal cortex.",
+    "The frozen model is a brilliant but impulsive specialist; the architecture is the 'central executive' / global workspace that decides which specialist speaks and when to stop.",
+    "Reasoning as prediction-error minimization: high surprisal = 'this feels wrong' = the trigger to think again or go look something up (active inference).",
+    "Learning without retraining = chunking: the weights are frozen, but the procedural memory (a cache of verified situation->solution rules) keeps growing -- ACT-R skill acquisition outside the network.",
+    "An impasse is a feature, not a failure: inability to decide is the precise signal to spawn a subgoal or call a tool -- SOAR turns 'I'm stuck' into automatic decomposition.",
+    "Intelligence as a society, not a soul (Minsky): competence emerges from many simple frozen-model calls debating on a blackboard, not from one bigger brain.",
+    "Satisficing over maximizing (Simon): a bounded-rational agent stops at 'good enough', which is exactly how you make test-time scaling affordable on a laptop."
+  ],
+  "cross_links": [
+    "OS paging / memory hierarchy: working memory vs episodic/semantic/procedural long-term memory is a cache hierarchy; the procedural chunk cache is analogous to a JIT compiler caching hot paths.",
+    "Compilers: chunking == memoizing/compiling a resolved subgoal into a reusable 'instruction'; impasse-driven subgoaling resembles recursive descent with fallback.",
+    "Jaynes / Bayesian inference: predictive-processing prediction error and metacognitive confidence are Bayesian belief-updating signals; calibration (ECE/Brier) is the honest-probabilities link.",
+    "Control theory / active inference: the satisficing stop-rule and free-energy gate form a closed-loop controller around the frozen model (sense surprise -> act to reduce it).",
+    "RAG and tool-use: 'active inference' (sample the environment to reduce surprise) is exactly retrieval/tool-calling triggered by uncertainty -- the cognitive framing motivates WHEN to retrieve.",
+    "Multi-agent orchestration / blackboard systems (Hearsay-II lineage): directly the same pattern as workflow orchestration with a shared scratchpad."
+  ],
+  "open_questions": [
+    "Can a single cheap calibration signal (logit entropy vs verbalized vs self-consistency variance) reliably drive the metacognitive gate on consumer hardware, or does each task family need its own threshold?",
+    "How to bound cache pollution in chunking: what verification gate is strong enough to commit a learned procedure without slowly degrading the procedural memory?",
+    "When does multi-agent debate actually beat equal-token self-consistency for a SMALL local model (where diversity is low) -- is it ever worth the N*R cost on a laptop?",
+    "Does the broadcast bottleneck of a global workspace add more serialization latency than it saves in coordination quality for short tasks?",
+    "Can the whole loop's controller itself be a tiny (e.g. <1B) local classifier rather than another LLM call, to keep the meta-layer near-free?",
+    "Confident hallucinations have LOW surprisal -- what complementary signal (cross-source consistency, retrieval grounding) catches the errors that the prediction-error gate misses?"
+  ]
+}
