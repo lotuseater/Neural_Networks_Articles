@@ -121,7 +121,7 @@ def smoke():
     _,sr=bridge(x[:,12:],s1,torch.ones(b,dtype=torch.bool))
     _,sz=bridge(x[:,12:])
     assert torch.allclose(sr.h,sz.h) and not torch.allclose(s2.h,sz.h)
-    y.square().mean().backward(); assert bridge.in_proj.weight.grad is not None
+    y.square().mean().backward(); assert bridge.in_proj.weight.grad is not None and bridge.in_proj.weight.grad.norm().item() > 0
     prefixer=LSTMSoftPrefix(d,16,4); p,ps=prefixer(x[:,:12]); p2,_=prefixer(x[:,12:],ps)
     assert p.shape==(b,4,d) and p2.shape==(b,4,d)
     logits=torch.randn(b,4,s,s); sig=[torch.rand(b,s) for _ in range(4)]
