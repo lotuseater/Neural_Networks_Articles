@@ -75,7 +75,7 @@ class CuriosityScore(nn.Module):
         if mode not in self.MODES: raise ValueError(mode)
         self.mode=mode
         self.net=nn.Sequential(nn.Linear(4,hidden),nn.Tanh(),nn.Linear(hidden,1))
-        nn.init.zeros_(self.net[-1].weight); nn.init.zeros_(self.net[-1].bias)
+        nn.init.normal_(self.net[-1].weight, mean=0.0, std=0.01); nn.init.zeros_(self.net[-1].bias)
 
     def forward(self,novelty,uncertainty,learning_progress,relevance):
         f=torch.stack([novelty,uncertainty,learning_progress,relevance],dim=-1)
@@ -130,6 +130,9 @@ def smoke():
         m.gain.data.fill_(.7); a=m(logits,*sig)
         assert a.shape==logits.shape and torch.isfinite(a).all()
         assert (a-logits).abs().max() <= 1.5001
+    learned=CuriosityAttentionBias(mode='learned'); learned.gain.data.fill_(.2)
+    probe=learned(logits,*sig); (probe*torch.randn_like(probe)).sum().backward()
+    assert learned.score.net[-1].weight.grad is not None and learned.score.net[-1].weight.grad.norm().item()>0
     assert all(z.shape==x.shape for z in multiscale_pool(x))
     print("PASS: LSTM bridge/prefix, state reset, gradients, curiosity modes, bounded bias, multi-scale pooling")
 if __name__=="__main__": smoke()
