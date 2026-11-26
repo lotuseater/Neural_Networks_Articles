@@ -38,7 +38,7 @@ Novelty alone is unsafe: an irrelevant surprise can dominate. High uncertainty c
 - Qwen 27B only after multi-seed small-model gains, wording robustness, task-free recall and protected-capability checks.
 
 ## Smoke result and limits
-PyTorch 2.10.0+cpu, Python 3.13.5, CPU, four threads, seed 20261126. Batch 8, sequence 24, d_model 64, LSTM state 32. **PASS** for shapes, state continuation/reset, gradient flow, identity initialization, six curiosity modes, bounded bias, and multi-scale pooling. This validates mechanics only.
+PyTorch 2.10.0+cpu, Python 3.13.5, CPU, four threads, seed 20261126. Batch 8, sequence 24, d_model 64, LSTM state 32. **PASS** for shapes, state continuation/reset, gradient flow, near-identity initialization with a small nonzero recurrent output projection, six curiosity modes, bounded bias, and multi-scale pooling. This validates mechanics only.
 
 The current container has no CUDA, no `transformers` package, and no mounted Hugging Face model cache. Therefore no Qwen weights were loaded and no Qwen accuracy, latency, memory, or quality result is claimed.
 
