@@ -24,7 +24,7 @@ class LSTMHiddenBridge(nn.Module):
         self.out_proj = nn.Linear(memory_dim, d_model)
         self.gate = nn.Linear(2*d_model, d_model)
         self.dropout = nn.Dropout(dropout)
-        nn.init.zeros_(self.out_proj.weight)
+        nn.init.normal_(self.out_proj.weight, mean=0.0, std=0.01)
         nn.init.zeros_(self.out_proj.bias)
         nn.init.zeros_(self.gate.weight)
         nn.init.constant_(self.gate.bias, -3.0)
